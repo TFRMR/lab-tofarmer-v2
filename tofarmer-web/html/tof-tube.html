@@ -587,6 +587,108 @@ body::before{
 }
 
 /* =========================
+   PILAR TOFARMER & SWIPE SHORT
+========================= */
+.chip-divider{
+  width:1px;
+  height:22px;
+  background:var(--border-green);
+  flex-shrink:0;
+}
+
+.chip.pilar-chip.active{
+  background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold-main) 100%);
+  border-color: var(--gold-pale);
+}
+
+.pilar-label{
+  display:inline-block;
+  margin-top:4px;
+  padding:2px 9px;
+  border-radius:999px;
+  font-size:.66rem;
+  font-weight:700;
+  color:var(--gold-bright);
+  background:rgba(234, 179, 8, 0.12);
+  border:1px solid rgba(234, 179, 8, 0.3);
+}
+
+.pilar-select{
+  display:block;
+  margin-top:6px;
+  width:100%;
+  background:rgba(18, 35, 24, 0.65);
+  border:1px solid var(--border-green);
+  border-radius:10px;
+  color:var(--green-mint);
+  font-family:inherit;
+  font-size:.7rem;
+  padding:5px 8px;
+}
+
+.shorts-stage-wrap{
+  position:relative;
+  width:100%;
+  max-width:340px;
+}
+
+.shorts-stage-wrap .shorts-stage-box{
+  max-width:none;
+}
+
+.shorts-swipe-layer{
+  position:absolute;
+  inset:0;
+  z-index:5;
+  border-radius:20px;
+  cursor:pointer;
+  touch-action:none;
+  -webkit-tap-highlight-color:transparent;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.shorts-swipe-layer.paused::after{
+  content:"▶";
+  width:64px;
+  height:64px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:1.6rem;
+  color:var(--gold-bright);
+  background:rgba(5, 11, 7, 0.65);
+  border:1px solid var(--gold-main);
+}
+
+.shorts-stage-box.slide-from-bottom{
+  animation: shortFromBottom .35s ease both;
+}
+
+.shorts-stage-box.slide-from-top{
+  animation: shortFromTop .35s ease both;
+}
+
+@keyframes shortFromBottom{
+  from{ transform: translateY(60px); opacity:0; }
+  to{ transform: translateY(0); opacity:1; }
+}
+
+@keyframes shortFromTop{
+  from{ transform: translateY(-60px); opacity:0; }
+  to{ transform: translateY(0); opacity:1; }
+}
+
+.shorts-hint{
+  font-size:.7rem;
+  color:var(--green-soft);
+  text-align:center;
+  max-width:340px;
+}
+
+/* =========================
    GRID VIDEO & SHORT ALA YOUTUBE
 ========================= */
 .video-grid{
@@ -1007,7 +1109,11 @@ body::before{
           <span style="font-size:.78rem; font-weight:800; color:#fde047; letter-spacing:1px;">MODE SLIDE SHORT</span>
           <button class="btn-pill" id="btn-close-slide" style="padding:5px 11px; font-size:.72rem;">Tutup Slide ✕</button>
         </div>
-        <div class="shorts-stage-box" id="short-slide-player"></div>
+        <div class="shorts-stage-wrap">
+          <div class="shorts-stage-box" id="short-slide-player"></div>
+          <div class="shorts-swipe-layer" id="shorts-swipe-layer"></div>
+        </div>
+        <div class="shorts-hint">👆 Geser jempol ke atas / bawah untuk pindah short • ketuk layar untuk jeda</div>
         <div style="text-align:center; max-width:340px;">
           <div id="short-slide-title" style="font-weight:700; font-size:.92rem; color:#f8fafc;">-</div>
           <div id="short-slide-meta" style="font-size:.74rem; color:#84a98c; margin-top:4px;">-</div>
@@ -1027,6 +1133,13 @@ body::before{
       <button class="chip" data-filter="shorts">Short</button>
       <button class="chip" data-filter="channel_sync">Channel Auto</button>
       <button class="chip" data-filter="manual_link">Koleksi Pilihan</button>
+      <span class="chip-divider"></span>
+      <button class="chip pilar-chip" data-filter="pilar-1">① Komunitas & Narasi</button>
+      <button class="chip pilar-chip" data-filter="pilar-2">② Inovasi & Teknologi</button>
+      <button class="chip pilar-chip" data-filter="pilar-3">③ Ladang Belajar</button>
+      <button class="chip pilar-chip" data-filter="pilar-4">④ Finansial & Investasi</button>
+      <button class="chip pilar-chip" data-filter="pilar-5">⑤ Refleksi Petapa</button>
+      <button class="chip pilar-chip" data-filter="pilar-0">Belum Berpilar</button>
       <button class="chip" data-filter="mine" id="chip-mine" style="display:none;">Halaman Saya</button>
     </div>
 
@@ -1057,11 +1170,31 @@ body::before{
           <input type="checkbox" id="input-is-short" />
           <span>Tandai sebagai Short (tampil di tab & slide Short)</span>
         </label>
+
+        <label class="field-label">Pilar ToFarmer (Opsional)</label>
+        <select id="input-pilar" class="field-input">
+          <option value="">— Belum dikategorikan —</option>
+          <option value="1">Pilar 1 · Komunitas & Narasi Kreatif</option>
+          <option value="2">Pilar 2 · Inovasi & Rekayasa Teknologi</option>
+          <option value="3">Pilar 3 · Ladang Belajar</option>
+          <option value="4">Pilar 4 · Finansial & Investasi</option>
+          <option value="5">Pilar 5 · Refleksi Petapa</option>
+        </select>
       </div>
 
       <div id="panel-channel" style="display:none;">
         <label class="field-label">Link Channel YouTube (@handle atau /channel/UC...)</label>
         <input type="text" id="input-channel-url" class="field-input" placeholder="https://www.youtube.com/@namachannel" />
+
+        <label class="field-label">Pilar untuk video channel ini (Opsional)</label>
+        <select id="input-channel-pilar" class="field-input">
+          <option value="">— Belum dikategorikan —</option>
+          <option value="1">Pilar 1 · Komunitas & Narasi Kreatif</option>
+          <option value="2">Pilar 2 · Inovasi & Rekayasa Teknologi</option>
+          <option value="3">Pilar 3 · Ladang Belajar</option>
+          <option value="4">Pilar 4 · Finansial & Investasi</option>
+          <option value="5">Pilar 5 · Refleksi Petapa</option>
+        </select>
         <p style="font-size:.73rem; color:#84a98c; margin-bottom:14px; line-height:1.5;">
           Setiap kali halaman dibuka atau tombol Refresh ditekan, upload terbaru dari channel ini akan otomatis ditarik ke halamanmu.
         </p>
@@ -1107,12 +1240,20 @@ function arahkanKeLogin() {
 let allVideos = [];
 let mixedFeed = [];
 let profilesMap = new Map(); // key: wallet atau username -> { avatar_url, bio, username, id }
-let activeFilter = 'all'; // 'all' | 'videos' | 'shorts' | 'channel_sync' | 'manual_link' | 'mine'
+let activeFilter = 'all'; // 'all' | 'videos' | 'shorts' | 'channel_sync' | 'manual_link' | 'mine' | 'pilar-0'..'pilar-5'
 let viewingCreatorKey = null; // jika klik kurator tertentu
 let searchQuery = '';
 let activeVideo = null;
 let shortSlideIndex = 0;
 let studioMode = 'manual';
+
+const PILAR_NAMA = {
+  1: 'Pilar 1 · Komunitas & Narasi Kreatif',
+  2: 'Pilar 2 · Inovasi & Rekayasa Teknologi',
+  3: 'Pilar 3 · Ladang Belajar',
+  4: 'Pilar 4 · Finansial & Investasi',
+  5: 'Pilar 5 · Refleksi Petapa'
+};
 
 const videoGridEl = document.getElementById('video-grid');
 const syncStatusEl = document.getElementById('sync-status-text');
@@ -1327,6 +1468,10 @@ function getFilteredVideos() {
     if (activeFilter === 'shorts' && !v.is_short) return false;
     if (activeFilter === 'channel_sync' && v.source_type !== 'channel_sync') return false;
     if (activeFilter === 'manual_link' && v.source_type !== 'manual_link') return false;
+    if (activeFilter.startsWith('pilar-')) {
+      const targetPilar = Number(activeFilter.split('-')[1]);
+      if ((v.pilar || 0) !== targetPilar) return false;
+    }
 
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -1392,6 +1537,43 @@ function renderVideos() {
         </div>
       </div>
     `;
+
+    const metaEl = card.querySelector('.card-meta');
+    if (video.pilar && PILAR_NAMA[video.pilar]) {
+      const tag = document.createElement('div');
+      tag.className = 'pilar-label';
+      tag.textContent = PILAR_NAMA[video.pilar];
+      metaEl.appendChild(tag);
+    }
+
+    if (isLoggedIn && video.owner_wallet === currentWallet) {
+      const sel = document.createElement('select');
+      sel.className = 'pilar-select';
+      sel.innerHTML = '<option value="">Atur pilar…</option>' +
+        Object.entries(PILAR_NAMA).map(([n, nama]) =>
+          `<option value="${n}"${Number(video.pilar) === Number(n) ? ' selected' : ''}>${nama}</option>`
+        ).join('');
+      sel.addEventListener('click', (ev) => ev.stopPropagation());
+      sel.addEventListener('change', async (ev) => {
+        ev.stopPropagation();
+        const { data, error } = await supabase.functions.invoke(FUNCTION_NAME, {
+          body: {
+            action: 'set_pilar',
+            owner_wallet: currentWallet,
+            video_id: video.video_id,
+            pilar: sel.value
+          }
+        });
+        if (error || !data?.ok) {
+          syncStatusEl.textContent = data?.error || 'Gagal mengubah pilar video.';
+          return;
+        }
+        video.pilar = data.pilar;
+        syncStatusEl.textContent = 'Pilar video diperbarui.';
+        renderVideos();
+      });
+      metaEl.appendChild(sel);
+    }
 
     card.querySelector('.curator-link').addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -1485,21 +1667,36 @@ document.getElementById('watch-close-btn').addEventListener('click', () => {
 // ==========================================
 let currentShortsQueue = [];
 
-function openShortSlide(shortsList, idx) {
+let shortPaused = false;
+let shortNavLock = false;
+
+function openShortSlide(shortsList, idx, dir = 0) {
   currentShortsQueue = shortsList;
   shortSlideIndex = Math.max(0, Math.min(idx, shortsList.length - 1));
   const item = currentShortsQueue[shortSlideIndex];
   if (!item) return;
 
+  shortPaused = false;
+  document.getElementById('shorts-swipe-layer').classList.remove('paused');
   document.getElementById('shorts-slide-panel').classList.add('show');
-  document.getElementById('short-slide-player').innerHTML = `
+
+  const playerEl = document.getElementById('short-slide-player');
+  playerEl.innerHTML = `
     <iframe
-      src="https://www.youtube.com/embed/${encodeURIComponent(item.video_id)}?autoplay=1&loop=1&playlist=${encodeURIComponent(item.video_id)}"
+      id="short-slide-iframe"
+      src="https://www.youtube.com/embed/${encodeURIComponent(item.video_id)}?autoplay=1&loop=1&playlist=${encodeURIComponent(item.video_id)}&controls=0&playsinline=1&rel=0&enablejsapi=1"
       title="${escapeHtml(item.title)}"
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
       allowfullscreen>
     </iframe>
   `;
+
+  playerEl.classList.remove('slide-from-bottom', 'slide-from-top');
+  if (dir !== 0) {
+    void playerEl.offsetWidth;
+    playerEl.classList.add(dir > 0 ? 'slide-from-bottom' : 'slide-from-top');
+  }
+
   document.getElementById('short-slide-title').textContent = item.title;
   document.getElementById('short-slide-meta').textContent = `Oleh ${item.owner_username} • ${item.author_name || 'YouTube Short'}`;
   document.getElementById('short-slide-counter').textContent = `${shortSlideIndex + 1} / ${currentShortsQueue.length}`;
@@ -1512,15 +1709,100 @@ function closeShortSlide() {
 
 document.getElementById('btn-short-next').addEventListener('click', () => {
   if (!currentShortsQueue.length) return;
-  openShortSlide(currentShortsQueue, (shortSlideIndex + 1) % currentShortsQueue.length);
+  openShortSlide(currentShortsQueue, (shortSlideIndex + 1) % currentShortsQueue.length, 1);
 });
 
 document.getElementById('btn-short-prev').addEventListener('click', () => {
   if (!currentShortsQueue.length) return;
-  openShortSlide(currentShortsQueue, (shortSlideIndex - 1 + currentShortsQueue.length) % currentShortsQueue.length);
+  openShortSlide(currentShortsQueue, (shortSlideIndex - 1 + currentShortsQueue.length) % currentShortsQueue.length, -1);
 });
 
 document.getElementById('btn-close-slide').addEventListener('click', closeShortSlide);
+
+// ------------------------------------------
+// GESER VERTIKAL ALA TIKTOK / SHORTS (jempol atas-bawah)
+// Geser ke atas = short berikutnya, geser ke bawah = short sebelumnya
+// Ketuk layar = jeda / lanjut putar
+// ------------------------------------------
+function goNextShort() {
+  if (!currentShortsQueue.length || shortNavLock) return;
+  shortNavLock = true;
+  setTimeout(() => { shortNavLock = false; }, 450);
+  openShortSlide(currentShortsQueue, (shortSlideIndex + 1) % currentShortsQueue.length, 1);
+}
+
+function goPrevShort() {
+  if (!currentShortsQueue.length || shortNavLock) return;
+  shortNavLock = true;
+  setTimeout(() => { shortNavLock = false; }, 450);
+  openShortSlide(currentShortsQueue, (shortSlideIndex - 1 + currentShortsQueue.length) % currentShortsQueue.length, -1);
+}
+
+function toggleShortPause() {
+  const frame = document.getElementById('short-slide-iframe');
+  if (!frame || !frame.contentWindow) return;
+  shortPaused = !shortPaused;
+  frame.contentWindow.postMessage(JSON.stringify({
+    event: 'command',
+    func: shortPaused ? 'pauseVideo' : 'playVideo',
+    args: []
+  }), '*');
+  document.getElementById('shorts-swipe-layer').classList.toggle('paused', shortPaused);
+}
+
+(function initShortSwipe() {
+  const layer = document.getElementById('shorts-swipe-layer');
+  let startX = 0;
+  let startY = 0;
+  let touching = false;
+
+  layer.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    touching = true;
+  }, { passive: true });
+
+  layer.addEventListener('touchmove', (e) => {
+    if (touching) e.preventDefault();
+  }, { passive: false });
+
+  layer.addEventListener('touchend', (e) => {
+    if (!touching) return;
+    touching = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+
+    if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      if (dy < 0) goNextShort();
+      else goPrevShort();
+    } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+      toggleShortPause();
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  layer.addEventListener('touchcancel', () => { touching = false; });
+
+  // Mouse (desktop): klik = jeda, roda mouse = pindah short
+  layer.addEventListener('click', toggleShortPause);
+
+  layer.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (Math.abs(e.deltaY) < 25) return;
+    if (e.deltaY > 0) goNextShort();
+    else goPrevShort();
+  }, { passive: false });
+
+  document.addEventListener('keydown', (e) => {
+    if (!document.getElementById('shorts-slide-panel').classList.contains('show')) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); goNextShort(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); goPrevShort(); }
+  });
+})();
 
 // ==========================================
 // 7. NAVIGASI, FILTER, PENCARIAN & MODAL STUDIO
@@ -1629,7 +1911,8 @@ document.getElementById('modal-submit').addEventListener('click', async () => {
           owner_username: currentUsername,
           video_url: videoUrl,
           custom_title: customTitle,
-          is_short: isShortChecked
+          is_short: isShortChecked,
+          pilar: document.getElementById('input-pilar').value
         }
       });
 
@@ -1642,6 +1925,7 @@ document.getElementById('modal-submit').addEventListener('click', async () => {
       document.getElementById('input-video-url').value = '';
       document.getElementById('input-video-title').value = '';
       document.getElementById('input-is-short').checked = false;
+      document.getElementById('input-pilar').value = '';
       studioModal.classList.remove('show');
       await loadVideosFromDB();
       syncStatusEl.textContent = `Berhasil menambahkan "${data.title}" ke koleksimu.`;
@@ -1658,7 +1942,8 @@ document.getElementById('modal-submit').addEventListener('click', async () => {
           action: 'connect_channel',
           owner_wallet: currentWallet,
           owner_username: currentUsername,
-          channel_url: channelUrl
+          channel_url: channelUrl,
+          pilar: document.getElementById('input-channel-pilar').value
         }
       });
 
@@ -1669,6 +1954,7 @@ document.getElementById('modal-submit').addEventListener('click', async () => {
       }
 
       document.getElementById('input-channel-url').value = '';
+      document.getElementById('input-channel-pilar').value = '';
       studioModal.classList.remove('show');
       await loadVideosFromDB();
       syncStatusEl.textContent = `Channel "${data.channel_title}" terhubung (${data.synced_count} video ditarik).`;
