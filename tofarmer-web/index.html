@@ -1011,11 +1011,12 @@
 <!-- ================= [VIDEO PENDEK DI FEED] kartu video di alur postingan, posisinya mengikuti waktu seperti kartu Warta =================
      Pengurus bisa menggesernya (⏫ ▲ ▼) lewat tof-vault aksi video_geser. Aman bila tabel belum dibuat / gagal dimuat:
      kartu tidak tampil dan beranda tetap jalan seperti biasa. Belum pernah digeser = tampil di paling atas. -->
+<!-- ================= [SROTT DARI TUBE.HTML DI FEED] kartu srott di alur postingan, klik langsung buka mode Srott di /tube.html#s=<id> ================= -->
 <script>
 (function () {
   var feed = document.getElementById('feed');
   if (!feed) return;
-  var HALAMAN = '/html/video.html';
+  var HALAMAN_SROTT = '/tube.html';
   var data = null, waktuStrip = null, terakhir = 0, memuat = false, adaAdmin = false;
   var waktuPost = {}, jadwal = null, sibuk = false, ulang = false;
 
@@ -1039,8 +1040,11 @@
   function adalahPost(el) { return el && /^post-card-/.test(el.id || ''); }
   function adalahKartu(el) { return el && el.classList && el.classList.contains('warta-post'); }
   function adalahStrip(el) { return el && el.id === 'video-strip'; }
-  function urlThumb(p) {
-    try { return supabaseClient.storage.from('video').getPublicUrl(p).data.publicUrl || ''; } catch (e) { return ''; }
+  function urlThumb(ytVideoId) {
+    return ytVideoId ? ('https://i.ytimg.com/vi/' + encodeURIComponent(ytVideoId) + '/hqdefault.jpg') : '';
+  }
+  function urlSrott(id) {
+    return HALAMAN_SROTT + (id ? ('#s=' + encodeURIComponent(id)) : '#s');
   }
 
   function bangun() {
@@ -1049,23 +1053,24 @@
     var atur = adaAdmin
       ? '<span class="vs-atur"><button type="button" data-vsgeser="atas" title="Naikkan ke paling atas">⏫</button><button type="button" data-vsgeser="naik" title="Naik satu langkah">▲</button><button type="button" data-vsgeser="turun" title="Turun satu langkah">▼</button></span>'
       : '';
-    var h = '<div class="vs-kepala"><span class="vs-kicker">🎬 VIDEO PENDEK · EKSPERIMEN</span><span class="vs-kanan">' + atur +
-      '<a class="vs-unggah" href="' + HALAMAN + '#unggah">➕ Unggah</a></span></div>';
+    var linkBuka = data.length ? urlSrott(data[0].id) : urlSrott('');
+    var h = '<div class="vs-kepala"><span class="vs-kicker">🌀 SROTT · TOF TUBE</span><span class="vs-kanan">' + atur +
+      '<a class="vs-unggah" href="' + esc(linkBuka) + '">▶ Buka Srott</a></span></div>';
     if (!data.length) {
-      h += '<div class="vs-kosong">Belum ada video. Jadilah yang pertama — maksimal 10 detik.</div>';
+      h += '<div class="vs-kosong">Belum ada srott di ToFarmer Tube.</div>';
     } else {
       h += '<div class="vs-baris">' + data.map(function (v) {
-        var t = v.thumb_path ? urlThumb(v.thumb_path) : '';
-        return '<a class="vs-item" href="' + HALAMAN + '?v=' + encodeURIComponent(v.id) + '">' +
-          (t ? '<img loading="lazy" alt="" src="' + esc(t) + '">' : '<div class="vs-tanpa">🎬</div>') +
-          '<span class="vs-main">▶</span><span class="vs-nama">@' + esc(v.username || '') + '</span></a>';
+        var t = urlThumb(v.video_id);
+        var label = v.title || ('@' + (v.owner_username || 'srott'));
+        return '<a class="vs-item" href="' + esc(urlSrott(v.id)) + '" title="' + esc(label) + '">' +
+          (t ? '<img loading="lazy" alt="' + esc(label) + '" src="' + esc(t) + '">' : '<div class="vs-tanpa">🌀</div>') +
+          '<span class="vs-main">▶</span><span class="vs-nama">' + esc(label) + '</span></a>';
       }).join('') + '</div>';
     }
     d.innerHTML = h;
     return d;
   }
 
-  // waktu posting tidak tersimpan di tampilan, jadi diambil sekali per posting yang belum diketahui
   async function lengkapiWaktu() {
     var ids = [];
     Array.prototype.forEach.call(feed.children, function (el) { if (adalahPost(el) && !(idPost(el) in waktuPost)) ids.push(idPost(el)); });
@@ -1085,12 +1090,11 @@
       var penutup = document.getElementById('feedLoadingMore');
       var target = null, tampil = true;
       if (waktuStrip == null) {
-        target = feed.firstChild;                                   // belum pernah digeser: paling atas
+        target = feed.firstChild;
       } else {
         var semuaMuat = (typeof feedAllLoaded !== 'undefined') && feedAllLoaded;
         var tMin = Infinity;
         posts.forEach(function (el) { var t = waktuPost[idPost(el)]; if (t != null && t < tMin) tMin = t; });
-        // posting lama dimuat bertahap: kartu yang lebih tua dari posting termuat menunggu sampai digulir ke sana
         if (!semuaMuat && !(posts.length && waktuStrip >= tMin)) tampil = false;
         else {
           for (var i = 0; i < posts.length; i++) { var tp = waktuPost[idPost(posts[i])]; if (tp != null && tp < waktuStrip) { target = posts[i]; break; } }
@@ -1112,7 +1116,12 @@
     if (memuat) return;
     memuat = true;
     try {
-      var r = await supabaseClient.from('video_pendek').select('id,username,thumb_path,dibuat').order('dibuat', { ascending: false }).limit(10);
+      var r = await supabaseClient
+        .from('tof_yt_videos')
+        .select('id,video_id,title,owner_username,published_at')
+        .eq('is_short', true)
+        .order('published_at', { ascending: false })
+        .limit(12);
       if (!r.error && Array.isArray(r.data)) {
         data = r.data; terakhir = Date.now();
         try {
@@ -1127,7 +1136,7 @@
 
   async function cekAdmin() {
     if (!sesi()) return;
-    var r = await vault('artikel_admin_cek');           // pengecekan pengurus yang sama dengan kartu Warta (dicek ulang di server)
+    var r = await vault('artikel_admin_cek');
     if (r && r.ok) { adaAdmin = true; pasang(); }
   }
 
@@ -1157,7 +1166,6 @@
     if (b && b.closest('#video-strip')) geser(b.getAttribute('data-vsgeser'));
   });
 
-  // loadFeed() mengosongkan #feed dan memuat postingan bertahap: tata ulang saat ada perubahan (abaikan perubahan kartu Warta / kartu ini sendiri)
   var obs = new MutationObserver(function (muts) {
     var perlu = muts.some(function (m) {
       return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && !adalahKartu(n) && !adalahStrip(n); }) ||
