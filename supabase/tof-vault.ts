@@ -437,6 +437,22 @@ export interface Repo {
   // ---- 🟢 SISIPAN [SALDO]: salinan saldo TOF (kolom profiles.saldo_tof) yang disegarkan dari blockchain oleh server ----
   listProfilSaldo(): Promise<{ id: string; saldo_tof: number | null }[]>;
   setSaldoTof(id: string, saldo: number): Promise<void>;
+ // 🟢 SISIPAN [TUBE]: ToFarmer Tube (tabel tof_yt_videos / tof_yt_reaksi / tof_yt_komentar). Opsional agar tiruan repo lama (uji) tetap lolos.
+  tubeVideoCari?(id: string): Promise<{ id: string; owner_wallet: string | null; owner_username: string | null } | null>;
+  tubeReaksiInsert?(videoId: string, userId: string, type: string): Promise<"ok" | "duplicate" | "error">;
+  tubeHitung?(videoId: string): Promise<{ sruput_count: number; cangkul_count: number } | null>;
+  tubeKomentarInsert?(row: { video_id: string; user_id: string; nama: string; komentar: string }): Promise<Row | null>;
+  tubeKomentarHapus?(id: string, userId: string, admin: boolean): Promise<boolean>;
+  tubeSetPilar?(id: string, pilar: number | null): Promise<boolean>;
+// 🟢 SISIPAN [TUBE-MODERASI]
+  tubeVideoDetail?(id: string): Promise<Row | null>;
+  tubeVideoHapus?(id: string): Promise<boolean>;
+  tubeChannelCari?(id: string): Promise<Row | null>;
+  tubeChannelHapus?(ch: Row, hapusVideo: boolean): Promise<number>; // jumlah video terhapus; -1 = gagal
+  tubeHapusMilik?(wallet: string): Promise<{ video: number; channel: number }>;
+  tubeBlokirTambah?(jenis: string, kunci: string, alasan: string, oleh: string): Promise<boolean>;
+  tubeBlokirDaftar?(): Promise<Row[]>;
+  tubeBlokirHapus?(id: string): Promise<boolean>;
 }
 
 export interface TarikRow {
@@ -3957,11 +3973,164 @@ async function handleVideo(action: unknown, body: Row, d: Deps): Promise<Res> {
     }
 
     default:
+      return await handleTube(action, body, d); // 🟢 SISIPAN [TUBE]: diteruskan; tetap berujung unknown_action
+  }
+}
+// 🟢 AKHIR SISIPAN
+// ============================================================
+// 🟢 SISIPAN [TUBE] — ToFarmer Tube: sruput/cangkul, komentar, pilar, dan MODERASI (hapus/putus/blokir).
+// Identitas = token sesi bertanda tangan (authSesi). Pengurus (ADMIN_IDS) = kurator utama: boleh menghapus/memblokir konten siapa pun.
+// Angka sruput/cangkul/komentar dinaikkan trigger database (lihat tof-tube-sosial.sql), jadi tidak disentuh di sini.
+// ============================================================
+async function handleTube(action: unknown, body: Row, d: Deps): Promise<Res> {
+  const R = d.repo;
+  const adalahAdmin = (id: string) => (d.adminIds || []).includes(id);
+  switch (action) {
+    // Apakah akun ini kurator utama? (untuk menampilkan tombol moderasi; aksi aslinya tetap diperiksa lagi di server)
+    case "tube_peran": {
+      const a = await authSesi(body, d);
+      if ("gagal" in a) return a.gagal;
+      return ok({ admin: adalahAdmin(a.profile.id) });
+    }
+
+    case "tube_react": {
+      const a = await authSesi(body, d);
+      if ("gagal" in a) return a.gagal;
+      const type = body.type === "sruput" || body.type === "cangkul" ? body.type : null;
+      if (!type) return fail("jenis_tidak_valid");
+      const id = typeof body.video_id === "string" ? body.video_id : "";
+      if (!ARTIKEL_ID_RE.test(id)) return fail("id_tidak_valid");
+      if (!R.tubeVideoCari || !R.tubeReaksiInsert || !R.tubeHitung) return fail("server_error");
+      const v = await R.tubeVideoCari(id);
+      if (!v) return fail("not_found");
+      if ((v.owner_wallet && v.owner_wallet === a.profile.id) || String(v.owner_username || "").toLowerCase() === a.profile.username.toLowerCase()) return fail("karya_sendiri");
+      const h = await R.tubeReaksiInsert(id, a.profile.id, type);
+      if (h === "duplicate") return fail("sudah_bereaksi");
+      if (h !== "ok") return fail("server_error");
+      const c = await R.tubeHitung(id);
+      return ok({ sruput_count: c?.sruput_count ?? 0, cangkul_count: c?.cangkul_count ?? 0 });
+    }
+
+    case "tube_komentar_kirim": {
+      const a = await authSesi(body, d);
+      if ("gagal" in a) return a.gagal;
+      const id = typeof body.video_id === "string" ? body.video_id : "";
+      if (!ARTIKEL_ID_RE.test(id)) return fail("id_tidak_valid");
+      const teksK = typeof body.komentar === "string" ? body.komentar.trim() : "";
+      if (!teksK || teksK.length > 500) return fail("komentar_tidak_valid");
+      if (!R.tubeVideoCari || !R.tubeKomentarInsert) return fail("server_error");
+      if (!(await R.tubeVideoCari(id))) return fail("not_found");
+      const k = await R.tubeKomentarInsert({ video_id: id, user_id: a.profile.id, nama: a.profile.username, komentar: teksK });
+      if (!k) return fail("server_error");
+      return ok({ komentar: k });
+    }
+
+    case "tube_komentar_hapus": {
+      const a = await authSesi(body, d);
+      if ("gagal" in a) return a.gagal;
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!ARTIKEL_ID_RE.test(id)) return fail("id_tidak_valid");
+      if (!R.tubeKomentarHapus) return fail("server_error");
+      if (!(await R.tubeKomentarHapus(id, a.profile.id, adalahAdmin(a.profile.id)))) return fail("not_found");
+      return ok();
+    }
+
+    case "tube_set_pilar": {
+      const a = await authSesi(body, d);
+      if ("gagal" in a) return a.gagal;
+      const id = typeof body.video_id === "string" ? body.video_id : "";
+      if (!ARTIKEL_ID_RE.test(id)) return fail("id_tidak_valid");
+      const n = Number(body.pilar);
+      const pilar = Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
+      if (!R.tubeVideoCari || !R.tubeSetPilar) return fail("server_error");
+      const v = await R.tubeVideoCari(id);
+      if (!v) return fail("not_found");
+      if (!adalahAdmin(a.profile.id) && v.owner_wallet !== a.profile.id) return fail("bukan_pemilik");
+      if (!(await R.tubeSetPilar(id, pilar))) return fail("server_error");
+      return ok({ pilar });
+    }
+
+    // Hapus video: pemilik boleh menghapus videonya sendiri; kurator utama boleh menghapus siapa pun (+ opsi blokir video itu)
+    case "tube_hapus_video": {
+      const a = await authSesi(body, d);
+      if ("gagal" in a) return a.gagal;
+      const id = typeof body.video_id === "string" ? body.video_id : "";
+      if (!ARTIKEL_ID_RE.test(id)) return fail("id_tidak_valid");
+      if (!R.tubeVideoDetail || !R.tubeVideoHapus) return fail("server_error");
+      const v = await R.tubeVideoDetail(id);
+      if (!v) return fail("not_found");
+      const admin = adalahAdmin(a.profile.id);
+      if (!admin && v.owner_wallet !== a.profile.id) return fail("bukan_pemilik");
+      if (body.blokir === true) {
+        if (!admin) return fail("bukan_admin");
+        if (!(await pinAmanDari(a.profile, d))) return fail("pin_publik");
+        if (!R.tubeBlokirTambah) return fail("server_error");
+        if (!(await R.tubeBlokirTambah("video", String(v.video_id), teks(body.alasan, 200), a.profile.id))) return fail("server_error");
+      }
+      if (!(await R.tubeVideoHapus(id))) return fail("server_error");
+      await d.repo.log(a.profile.id, admin && v.owner_wallet !== a.profile.id ? "tube_hapus_video_admin" : "tube_hapus_video", true);
+      return ok({ diblokir: body.blokir === true });
+    }
+
+    // Putus koneksi channel: pemilik atau kurator utama. hapus_video = hapus juga video hasil sinkron channel itu.
+    case "tube_putus_channel": {
+      const a = await authSesi(body, d);
+      if ("gagal" in a) return a.gagal;
+      const id = typeof body.channel_id === "string" ? body.channel_id : "";
+      if (!ARTIKEL_ID_RE.test(id)) return fail("id_tidak_valid");
+      if (!R.tubeChannelCari || !R.tubeChannelHapus) return fail("server_error");
+      const ch = await R.tubeChannelCari(id);
+      if (!ch) return fail("not_found");
+      const admin = adalahAdmin(a.profile.id);
+      if (!admin && ch.owner_wallet !== a.profile.id) return fail("bukan_pemilik");
+      if (body.blokir === true) {
+        if (!admin) return fail("bukan_admin");
+        if (!(await pinAmanDari(a.profile, d))) return fail("pin_publik");
+        if (!R.tubeBlokirTambah) return fail("server_error");
+        if (!(await R.tubeBlokirTambah("channel", String(ch.yt_channel_id), teks(body.alasan, 200), a.profile.id))) return fail("server_error");
+      }
+      const n = await R.tubeChannelHapus(ch, body.hapus_video === true || body.blokir === true);
+      if (n < 0) return fail("server_error");
+      await d.repo.log(a.profile.id, "tube_putus_channel", true);
+      return ok({ video_terhapus: n, diblokir: body.blokir === true });
+    }
+
+    // Blokir kurator (akun): hapus semua video & channel-nya dan cegah menambah lagi. Khusus kurator utama.
+    case "tube_blokir_kurator": {
+      const a = await authAdminArtikel(body, d);
+      if ("gagal" in a) return a.gagal;
+      const wallet = typeof body.wallet === "string" ? body.wallet : "";
+      if (!wallet || wallet.length > 120) return fail("id_tidak_valid");
+      if (adalahAdmin(wallet)) return fail("tidak_bisa_blokir_pengurus");
+      if (!R.tubeBlokirTambah || !R.tubeHapusMilik) return fail("server_error");
+      if (!(await R.tubeBlokirTambah("kurator", wallet, teks(body.alasan, 200), a.profile.id))) return fail("server_error");
+      const hasil = await R.tubeHapusMilik(wallet);
+      await d.repo.log(a.profile.id, "tube_blokir_kurator", true);
+      return ok(hasil);
+    }
+
+    case "tube_blokir_daftar": {
+      const a = await authAdminArtikel(body, d);
+      if ("gagal" in a) return a.gagal;
+      if (!R.tubeBlokirDaftar) return fail("server_error");
+      return ok({ daftar: await R.tubeBlokirDaftar() });
+    }
+
+    case "tube_blokir_buka": {
+      const a = await authAdminArtikel(body, d);
+      if ("gagal" in a) return a.gagal;
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!ARTIKEL_ID_RE.test(id)) return fail("id_tidak_valid");
+      if (!R.tubeBlokirHapus) return fail("server_error");
+      if (!(await R.tubeBlokirHapus(id))) return fail("not_found");
+      return ok();
+    }
+
+    default:
       return fail("unknown_action");
   }
 }
 // 🟢 AKHIR SISIPAN
-
 async function namaProfil(d: Deps, ids: string[]): Promise<Map<string, string>> {
   const m = new Map<string, string>();
   for (const id of new Set(ids)) m.set(id, (await d.repo.findProfileById(id))?.username || "");
@@ -4629,7 +4798,94 @@ const repo: Repo = {
     return "error";
   },
   // 🟢 AKHIR SISIPAN
-
+ // 🟢 SISIPAN [TUBE]
+  async tubeVideoCari(id) {
+    const { data, error } = await db.from("tof_yt_videos").select("id,owner_wallet,owner_username").eq("id", id).maybeSingle();
+    if (error) { console.error("tubeVideoCari:", error.message); return null; }
+    return (data as { id: string; owner_wallet: string | null; owner_username: string | null } | null) ?? null;
+  },
+  async tubeReaksiInsert(videoId, userId, type) {
+    const { error } = await db.from("tof_yt_reaksi").insert({ video_id: videoId, user_id: userId, type });
+    if (!error) return "ok";
+    if ((error as { code?: string }).code === "23505") return "duplicate"; // satu akun satu reaksi per video
+    console.error("tubeReaksiInsert:", error.message);
+    return "error";
+  },
+  async tubeHitung(videoId) {
+    const { data, error } = await db.from("tof_yt_videos").select("sruput_count,cangkul_count").eq("id", videoId).maybeSingle();
+    if (error) { console.error("tubeHitung:", error.message); return null; }
+    return (data as { sruput_count: number; cangkul_count: number } | null) ?? null;
+  },
+  async tubeKomentarInsert(row) {
+    const { data, error } = await db.from("tof_yt_komentar").insert(row).select("id,user_id,nama,komentar,dibuat").single();
+    if (error) { console.error("tubeKomentarInsert:", error.message); return null; }
+    return data as Row;
+  },
+  async tubeKomentarHapus(id, userId, admin) {
+    let q = db.from("tof_yt_komentar").delete().eq("id", id);
+    if (!admin) q = q.eq("user_id", userId);
+    const { data, error } = await q.select("id");
+    if (error) { console.error("tubeKomentarHapus:", error.message); return false; }
+    return !!data && data.length > 0;
+  },
+  async tubeSetPilar(id, pilar) {
+    const { data, error } = await db.from("tof_yt_videos").update({ pilar }).eq("id", id).select("id");
+    if (error) { console.error("tubeSetPilar:", error.message); return false; }
+    return !!data && data.length > 0;
+  },
+ // 🟢 SISIPAN [TUBE-MODERASI]
+  async tubeVideoDetail(id) {
+    const { data, error } = await db.from("tof_yt_videos").select("*").eq("id", id).maybeSingle();
+    if (error) { console.error("tubeVideoDetail:", error.message); return null; }
+    return (data as Row | null) ?? null;
+  },
+  async tubeVideoHapus(id) {
+    const { data, error } = await db.from("tof_yt_videos").delete().eq("id", id).select("id");
+    if (error) { console.error("tubeVideoHapus:", error.message); return false; }
+    return !!data && data.length > 0;
+  },
+  async tubeChannelCari(id) {
+    const { data, error } = await db.from("tof_yt_channels").select("*").eq("id", id).maybeSingle();
+    if (error) { console.error("tubeChannelCari:", error.message); return null; }
+    return (data as Row | null) ?? null;
+  },
+  async tubeChannelHapus(ch, hapusVideo) {
+    let n = 0;
+    if (hapusVideo) {
+      const a = await db.from("tof_yt_videos").delete().eq("owner_wallet", ch.owner_wallet as string).eq("yt_channel_id", ch.yt_channel_id as string).select("id");
+      if (a.error) { console.error("tubeChannelHapus(a):", a.error.message); return -1; }
+      n += a.data ? a.data.length : 0;
+      if (ch.yt_channel_title) { // video lama yang belum punya yt_channel_id
+        const b = await db.from("tof_yt_videos").delete().eq("owner_wallet", ch.owner_wallet as string).eq("source_type", "channel_sync").is("yt_channel_id", null).eq("author_name", ch.yt_channel_title as string).select("id");
+        if (!b.error) n += b.data ? b.data.length : 0;
+      }
+    }
+    const { error } = await db.from("tof_yt_channels").delete().eq("id", ch.id as string);
+    if (error) { console.error("tubeChannelHapus:", error.message); return -1; }
+    return n;
+  },
+  async tubeHapusMilik(wallet) {
+    const v = await db.from("tof_yt_videos").delete().eq("owner_wallet", wallet).select("id");
+    const c = await db.from("tof_yt_channels").delete().eq("owner_wallet", wallet).select("id");
+    return { video: v.data ? v.data.length : 0, channel: c.data ? c.data.length : 0 };
+  },
+  async tubeBlokirTambah(jenis, kunci, alasan, oleh) {
+    const { error } = await db.from("tof_yt_blokir").upsert({ jenis, kunci, alasan, oleh }, { onConflict: "jenis,kunci" });
+    if (error) { console.error("tubeBlokirTambah:", error.message); return false; }
+    return true;
+  },
+  async tubeBlokirDaftar() {
+    const { data, error } = await db.from("tof_yt_blokir").select("*").order("dibuat", { ascending: false }).limit(200);
+    if (error) { console.error("tubeBlokirDaftar:", error.message); return []; }
+    return (data || []) as Row[];
+  },
+  async tubeBlokirHapus(id) {
+    const { data, error } = await db.from("tof_yt_blokir").delete().eq("id", id).select("id");
+    if (error) { console.error("tubeBlokirHapus:", error.message); return false; }
+    return !!data && data.length > 0;
+  },
+  // 🟢 AKHIR SISIPAN
+  // 🟢 AKHIR SISIPAN
   // 🟢 SISIPAN [SALDO]
   async listProfilSaldo() {
     return must(await db.from("profiles").select("id,saldo_tof").limit(2000)) as { id: string; saldo_tof: number | null }[];

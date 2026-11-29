@@ -175,6 +175,20 @@ a{color:inherit}
 .mfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);transform:translateX(-50%);z-index:120;background:rgba(34,197,94,.96);color:#04210f;padding:8px 16px;border-radius:999px;font-size:.78rem;font-weight:700;max-width:88vw;text-align:center}
 
+/* moderasi, kelola, muat bertahap */
+.modbtn{position:absolute;top:8px;right:8px;z-index:4;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(6,12,8,.72);color:#fff;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+.modbtn:hover{background:#b91c1c;border-color:#fca5a5}
+.sentinel{height:1px;width:100%}
+.kl-sec{margin-top:22px}
+.kl-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin-top:10px;border-radius:14px;background:var(--card);border:1px solid var(--bd)}
+.kl-row .kt{flex:1;min-width:180px}
+.kl-row .kt b{color:var(--t);font-size:.88rem;display:block;word-break:break-all}
+.kl-row .kt small{color:var(--tm);font-size:.72rem}
+.btn.bahaya{border-color:rgba(248,113,113,.5);color:#fca5a5}
+.btn.bahaya:hover{background:#b91c1c;color:#fff;border-color:#fca5a5}
+.mod-opsi{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.mod-opsi label{display:flex;gap:9px;align-items:flex-start;font-size:.8rem;color:var(--tb);padding:9px 12px;border-radius:12px;border:1px solid var(--bd);background:rgba(18,35,24,.55);cursor:pointer;line-height:1.45}
+.mod-opsi small{color:var(--tm)}
 @media(max-width:900px){.wlay{grid-template-columns:1fr}.nx img{width:130px}}
 @media(max-width:640px){.top-in{flex-wrap:wrap;justify-content:space-between}.search{order:5;flex-basis:100%;max-width:none}.grid{grid-template-columns:1fr}.wrap{padding:0 12px 40px}}
 </style>
@@ -219,7 +233,7 @@ a{color:inherit}
 <!-- MODAL TAMBAH -->
 <div class="mback" id="modal"><div class="mcard">
   <h2>Tambah ke Koleksi</h2>
-  <p class="d">Tempel link video atau srott pilihan, atau hubungkan channel YouTube agar upload barunya ikut tampil.</p>
+  <p class="d">Tempel link video atau srott pilihan, atau hubungkan channel YouTube agar upload barunya ikut tampil. Srott (video pendek) dikenali otomatis.</p>
   <div class="mtabs">
     <button class="btn on" id="mt-manual" type="button">Tempel Link</button>
     <button class="btn" id="mt-channel" type="button">Konek Channel</button>
@@ -229,7 +243,6 @@ a{color:inherit}
     <input class="fi" id="i-url" type="url" placeholder="https://www.youtube.com/watch?v=... atau /shorts/...">
     <label class="fl">Judul Catatan (Opsional)</label>
     <input class="fi" id="i-title" type="text" placeholder="Kosongkan untuk memakai judul asli">
-    <label class="chk"><input type="checkbox" id="i-short"><span>Tandai sebagai Srott (video pendek)</span></label>
     <label class="fl">Pilar ToFarmer (Opsional)</label>
     <select class="fi" id="i-pilar" data-pilar></select>
   </div>
@@ -241,6 +254,22 @@ a{color:inherit}
   </div>
   <div id="m-msg"></div>
   <div class="mfoot"><button class="btn" id="m-close" type="button">Batal</button><button class="btn pri" id="m-submit" type="button">Simpan</button></div>
+</div></div>
+
+<!-- MODAL MODERASI / HAPUS -->
+<div class="mback" id="modmodal"><div class="mcard">
+  <h2 id="mod-judul">Hapus video</h2>
+  <p class="d" id="mod-info"></p>
+  <div class="mod-opsi">
+    <label><input type="radio" name="mod-aksi" value="hapus" checked><span><b>Hapus video ini saja</b><br><small>Video hilang dari Tube, tetapi masih bisa ditambahkan lagi.</small></span></label>
+    <div id="mod-admin" hidden style="display:flex;flex-direction:column;gap:8px">
+      <label><input type="radio" name="mod-aksi" value="blokir-video"><span><b>Hapus &amp; blokir video</b><br><small>Video ini tidak bisa ditambahkan lagi oleh siapa pun.</small></span></label>
+      <label><input type="radio" name="mod-aksi" value="blokir-kurator"><span><b>Blokir kurator</b> (hapus semua koleksi &amp; channel-nya)<br><small>Akunnya tidak bisa menambah konten lagi.</small></span></label>
+    </div>
+  </div>
+  <label class="fl">Alasan (opsional, hanya terlihat pengurus)</label>
+  <input class="fi" id="mod-alasan" type="text" maxlength="200" placeholder="mis. tidak sesuai tema ToFarmer">
+  <div class="mfoot"><button class="btn" id="mod-batal" type="button">Batal</button><button class="btn bahaya" id="mod-ok" type="button">Hapus</button></div>
 </div></div>
 
 <script>
@@ -263,7 +292,8 @@ const PESAN = {
   sudah_bereaksi: 'Kamu sudah memberi apresiasi pada video ini 🌱', network: 'Jaringan bermasalah. Coba lagi.',
   komentar_kosong: 'Komentar tidak boleh kosong.', not_found: 'Video tidak ditemukan.', bukan_pemilik: 'Video ini bukan milikmu.',
   pin_publik: 'PIN akunmu masih termasuk PIN umum. Ganti dulu di Pengaturan Profil.', komentar_tidak_valid: 'Komentar kosong atau lebih dari 500 huruf.',
-  unknown_action: 'Server belum diperbarui (tof-vault perlu di-deploy ulang).', jenis_tidak_valid: 'Jenis apresiasi tidak valid.'
+  unknown_action: 'Server belum diperbarui (tof-vault perlu di-deploy ulang).', jenis_tidak_valid: 'Jenis apresiasi tidak valid.',
+  bukan_admin: 'Hanya kurator utama (pengurus) yang boleh melakukan ini.', tidak_bisa_blokir_pengurus: 'Pengurus tidak bisa diblokir.'
 };
 
 const $ = id => document.getElementById(id);
@@ -391,7 +421,58 @@ async function fn(action, body = {}) {
 // ── Data ──
 let allVideos = [], prof = {}, mixOrder = [], reaksiSaya = {};
 let tab = 'beranda', pilarF = 'all', q = '', creator = '';
+let adminTube = false, masukDeepLink = false;
 const getV = id => allVideos.find(v => String(v.id) === String(id));
+const bolehKelola = v => Boolean(v && ((canAdd && v.owner_wallet === wallet) || adminTube));
+const modBtn = v => bolehKelola(v)
+  ? '<button type="button" class="modbtn" data-mod="' + v.id + '" title="' + (adminTube && v.owner_wallet !== wallet ? 'Moderasi (kurator utama)' : 'Hapus video ini') + '">' + (adminTube && v.owner_wallet !== wallet ? '🛡' : '🗑') + '</button>'
+  : '';
+
+// ── Muat bertahap: hanya sebagian yang ditampilkan, sisanya muncul saat digulir ──
+const HALAMAN_DB = 120, BATCH_VID = 12, BATCH_SROTT = 18;
+let dbHabis = false, sedangMuatLagi = false;
+let daftarBatch = {}, obsMore = null;
+async function muatLagi() {
+  if (dbHabis || sedangMuatLagi) return;
+  sedangMuatLagi = true;
+  try {
+    const r = await sb.from('tof_yt_videos').select('*').order('published_at', { ascending: false }).range(allVideos.length, allVideos.length + HALAMAN_DB - 1);
+    const d = r.data || [];
+    if (r.error || d.length < HALAMAN_DB) dbHabis = true;
+    const ada = new Set(allVideos.map(v => v.id));
+    const baru = d.filter(v => !ada.has(v.id));
+    allVideos = allVideos.concat(baru);
+    mixOrder = mixOrder.concat(seimbang(baru.filter(x => !x.is_short)));
+  } finally { sedangMuatLagi = false; }
+}
+function gridBatch(key, get, fn, cls, size, style) {
+  const items = get();
+  daftarBatch[key] = { get, fn, size, n: Math.min(size, items.length), sibuk: false };
+  return '<div class="' + cls + '" data-grid="' + key + '"' + (style ? ' style="' + style + '"' : '') + '>' +
+    items.slice(0, daftarBatch[key].n).map(fn).join('') + '</div><div class="sentinel" data-sentinel="' + key + '"></div>';
+}
+function pasangSentinel() {
+  if (obsMore) obsMore.disconnect();
+  obsMore = new IntersectionObserver(es => es.forEach(async e => {
+    if (!e.isIntersecting) return;
+    const sen = e.target, key = sen.dataset.sentinel, L = daftarBatch[key];
+    if (!L || L.sibuk) return;
+    L.sibuk = true;
+    let items = L.get();
+    if (L.n >= items.length && !dbHabis) { await muatLagi(); items = L.get(); }
+    const grid = document.querySelector('[data-grid="' + key + '"]');
+    if (grid && L.n < items.length) {
+      const next = items.slice(L.n, L.n + L.size);
+      grid.insertAdjacentHTML('beforeend', next.map(L.fn).join(''));
+      L.n += next.length;
+    }
+    L.sibuk = false;
+    if (!document.body.contains(sen)) return;
+    if (L.n >= L.get().length && dbHabis) sen.remove();
+    else { obsMore.unobserve(sen); obsMore.observe(sen); }   // periksa lagi: mungkin masih terlihat
+  }), { rootMargin: '700px 0px' });
+  document.querySelectorAll('[data-sentinel]').forEach(x => obsMore.observe(x));
+}
 
 function seimbang(a) {
   const g = {};
@@ -413,11 +494,12 @@ async function muat(paksaSegar) {
     terapkanData(cached.videos, cached.profiles);
   }
   const [v, p] = await Promise.all([
-    sb.from('tof_yt_videos').select('*').order('published_at', { ascending: false }).limit(300),
+    sb.from('tof_yt_videos').select('*').order('published_at', { ascending: false }).limit(HALAMAN_DB),
     sb.from('profiles').select('username,avatar_url,bio')
   ]);
   if (!v.error && Array.isArray(v.data)) {
     terapkanData(v.data, p.data || []);
+    dbHabis = v.data.length < HALAMAN_DB;
     tulisSessionCache('tof_tube_data_v1', { videos: v.data.slice(0, 120), profiles: p.data || [] });
   }
   const s = sesi();
@@ -441,13 +523,13 @@ const pilarOpts = cur => '<option value="">— Belum dikategorikan —</option>'
 const ownerSel = v => (tab === 'saya' && v.owner_wallet === wallet) ? '<select class="psel" data-psel="' + v.id + '">' + pilarOpts(v.pilar).replace('— Belum dikategorikan —', 'Atur pilar…') + '</select>' : '';
 
 function vcard(v) {
-  return '<article class="vc" data-v="' + v.id + '"><div class="th"><img loading="lazy" src="' + THUMB(v.video_id, true) + '" alt=""></div>' +
+  return '<article class="vc" data-v="' + v.id + '"><div class="th"><img loading="lazy" src="' + THUMB(v.video_id, true) + '" alt="">' + modBtn(v) + '</div>' +
     '<div class="vb">' + av(v.owner_username, 36) + '<div><h3>' + esc(v.title) + '</h3><p>' + esc(v.author_name || 'YouTube') + '</p>' +
     '<p>Oleh <a data-c="' + esc(ownerKey(v)) + '">' + esc(v.owner_username) + '</a> · ' + waktu(v.published_at) + '</p>' +
     '<p>👁 ' + num(v.tonton_count) + ' · ☕ ' + num(v.sruput_count) + ' · ⛏️ ' + num(v.cangkul_count) + '</p>' + pilarTag(v) + ownerSel(v) + '</div></div></article>';
 }
 function scard(v) {
-  return '<article class="sc" data-s="' + v.id + '"><div class="th"><img loading="lazy" src="' + THUMB(v.video_id) + '" alt=""><span class="tag">SROTT</span><div class="cap">' + esc(v.title) + '</div></div>' +
+  return '<article class="sc" data-s="' + v.id + '"><div class="th"><img loading="lazy" src="' + THUMB(v.video_id) + '" alt="">' + modBtn(v) + '<span class="tag">SROTT</span><div class="cap">' + esc(v.title) + '</div></div>' +
     '<div class="sub">' + esc(v.owner_username) + ' · ☕ ' + num(v.sruput_count) + '</div>' + ownerSel(v) + '</article>';
 }
 const shelf = (judul, isi, go) => '<div class="shelf-h"><h2>' + judul + '</h2><button data-go="' + go + '">Lihat semua ›</button></div>' + isi;
@@ -468,16 +550,16 @@ const byPilar = l => pilarF === 'all' ? l : l.filter(v => (v.pilar || 0) === pil
 
 // ── Halaman channel ──
 function renderTabs() {
-  const t = [['beranda', 'Beranda'], ['video', 'Video'], ['srott', 'Srott'], ['pilar', 'Pilar'], ['saya', 'Koleksi Saya']];
-  $('tabs').innerHTML = t.filter(x => x[0] !== 'saya' || canAdd).map(x => '<button class="tab' + (tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '">' + x[1] + '</button>').join('');
+  const t = [['beranda', 'Beranda'], ['video', 'Video'], ['srott', 'Srott'], ['pilar', 'Pilar'], ['saya', 'Koleksi Saya'], ['kelola', adminTube ? '🛡 Kelola' : 'Kelola']];
+  $('tabs').innerHTML = t.filter(x => (x[0] !== 'saya' && x[0] !== 'kelola') || canAdd).map(x => '<button class="tab' + (tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '">' + x[1] + '</button>').join('');
 }
 function tabBeranda() {
   const l = base(), vids = l.filter(v => !v.is_short), sh = l.filter(v => v.is_short);
   let h = '';
   if (sh.length) h += shelf('🌀 Srott', '<div class="row">' + sh.slice(0, 12).map(scard).join('') + '</div>', 'srott');
   if (vids.length) {
-    const set = new Set(vids.map(v => v.id));
-    h += '<h2 class="sec">Rekomendasi</h2><div class="grid">' + mixOrder.filter(v => set.has(v.id)).slice(0, 12).map(vcard).join('') + '</div>';
+    const rek = () => { const set = new Set(base().filter(v => !v.is_short).map(v => v.id)); return mixOrder.filter(v => set.has(v.id)); };
+    h += '<h2 class="sec">Rekomendasi</h2>' + gridBatch('rek', rek, vcard, 'grid', BATCH_VID);
   }
   [1, 2, 3, 4, 5].forEach(n => {
     const a = vids.filter(v => v.pilar === n);
@@ -486,12 +568,12 @@ function tabBeranda() {
   return h || kosong();
 }
 function tabVideo() {
-  const l = byPilar(base().filter(v => !v.is_short));
-  return chipsHtml() + (l.length ? '<div class="grid" style="margin-top:12px">' + l.map(vcard).join('') + '</div>' : kosong());
+  const get = () => byPilar(base().filter(v => !v.is_short));
+  return chipsHtml() + (get().length ? gridBatch('vid', get, vcard, 'grid', BATCH_VID, 'margin-top:12px') : kosong());
 }
 function tabSrott() {
-  const l = byPilar(base().filter(v => v.is_short));
-  return chipsHtml() + (l.length ? '<div class="sgrid" style="margin-top:12px">' + l.map(scard).join('') + '</div>' : kosong());
+  const get = () => byPilar(base().filter(v => v.is_short));
+  return chipsHtml() + (get().length ? gridBatch('srt', get, scard, 'sgrid', BATCH_SROTT, 'margin-top:12px') : kosong());
 }
 function tabPilar() {
   return '<div class="pgrid">' + [1, 2, 3, 4, 5].map(n => {
@@ -500,34 +582,61 @@ function tabPilar() {
   }).join('') + '</div>';
 }
 function tabSaya() {
-  const l = byPilar(allVideos.filter(v => v.owner_wallet === wallet));
-  const vids = l.filter(v => !v.is_short), sh = l.filter(v => v.is_short);
+  const milik = () => byPilar(allVideos.filter(v => v.owner_wallet === wallet));
+  const gv = () => milik().filter(v => !v.is_short), gs = () => milik().filter(v => v.is_short);
   let h = chipsHtml();
-  if (vids.length) h += '<h2 class="sec">Video</h2><div class="grid">' + vids.map(vcard).join('') + '</div>';
-  if (sh.length) h += '<h2 class="sec">Srott</h2><div class="sgrid">' + sh.map(scard).join('') + '</div>';
-  return h || kosong();
+  if (gv().length) h += '<h2 class="sec">Video</h2>' + gridBatch('sv', gv, vcard, 'grid', BATCH_VID);
+  if (gs().length) h += '<h2 class="sec">Srott</h2>' + gridBatch('ss', gs, scard, 'sgrid', BATCH_SROTT);
+  return (gv().length || gs().length) ? h : h + kosong();
 }
 function tabCari() {
-  const l = base(), vids = l.filter(v => !v.is_short), sh = l.filter(v => v.is_short);
+  const gv = () => base().filter(v => !v.is_short), gs = () => base().filter(v => v.is_short);
   let h = '<h2 class="sec">Hasil untuk “' + esc(q) + '”</h2>';
-  if (vids.length) h += '<div class="grid">' + vids.map(vcard).join('') + '</div>';
-  if (sh.length) h += '<h2 class="sec">Srott</h2><div class="sgrid">' + sh.map(scard).join('') + '</div>';
-  return (vids.length || sh.length) ? h : '<div class="kosong">Tidak ada hasil untuk “' + esc(q) + '”.</div>';
+  if (gv().length) h += gridBatch('cv', gv, vcard, 'grid', BATCH_VID);
+  if (gs().length) h += '<h2 class="sec">Srott</h2>' + gridBatch('cs', gs, scard, 'sgrid', BATCH_SROTT);
+  return (gv().length || gs().length) ? h : '<div class="kosong">Tidak ada hasil untuk “' + esc(q) + '”.</div>';
+}
+// ── Kelola: putus channel, deteksi ulang Srott, daftar blokir (kurator utama) ──
+function tabKelola() {
+  return '<div class="kl-sec"><h2 class="sec">Channel terhubung' + (adminTube ? ' (semua kurator)' : '') + '</h2><div id="kl-channels">Memuat…</div>' +
+    '<button class="btn" type="button" style="margin-top:14px" data-deteksi>🔄 Deteksi ulang Srott</button></div>' +
+    (adminTube ? '<div class="kl-sec"><h2 class="sec">🛡 Daftar blokir (kurator utama)</h2><div id="kl-blokir">Memuat…</div></div>' : '');
+}
+async function isiKelola() {
+  let qy = sb.from('tof_yt_channels').select('*').order('created_at', { ascending: false }).limit(100);
+  if (!adminTube) qy = qy.eq('owner_wallet', wallet);
+  const r = await qy, d = r.data || [], box = $('kl-channels');
+  if (!box) return;
+  box.innerHTML = d.length ? d.map(c =>
+    '<div class="kl-row"><div class="kt"><b>' + esc(c.yt_channel_title || c.yt_channel_id) + '</b><small>oleh ' + esc(c.owner_username) + ' · sinkron ' + waktu(c.last_synced_at) + '</small></div>' +
+    '<button class="btn" type="button" data-putus="' + c.id + '" data-hv="0">Putus</button>' +
+    '<button class="btn bahaya" type="button" data-putus="' + c.id + '" data-hv="1">Putus + hapus videonya</button>' +
+    (adminTube ? '<button class="btn bahaya" type="button" data-putus="' + c.id + '" data-hv="1" data-blk="1">🛡 Blokir channel</button>' : '') + '</div>').join('')
+    : '<div class="kosong" style="padding:24px">Belum ada channel terhubung. Pakai <b>＋ Tambah → Konek Channel</b>.</div>';
+  if (adminTube) {
+    const b = await vault('tube_blokir_daftar'), bx = $('kl-blokir');
+    if (bx) bx.innerHTML = (b.ok && b.daftar && b.daftar.length) ? b.daftar.map(x =>
+      '<div class="kl-row"><div class="kt"><b>' + esc(x.jenis) + ' · ' + esc(x.kunci) + '</b><small>' + esc(x.alasan || 'tanpa alasan') + ' · ' + waktu(x.dibuat) + '</small></div><button class="btn" type="button" data-bukablokir="' + x.id + '">Buka blokir</button></div>').join('')
+      : '<div class="kosong" style="padding:24px">Belum ada yang diblokir.</div>';
+  }
 }
 function render() {
   renderTabs();
   let h = '';
   if (creator) {
-    const p = prof[creator], nama = (p && p.username) || creator;
-    h += '<div class="cbar">' + av(nama, 36) + '<b>Kurator: ' + esc(nama) + '</b><span class="cbio">' + esc((p && p.bio) || 'Koleksi video pilihan di ekosistem ToFarmer.') + '</span><button class="btn" data-c="">✕ Semua kurator</button></div>';
+    const p = prof[creator], nama = (p && p.username) || creator, kv = allVideos.find(v => ownerKey(v) === creator);
+    h += '<div class="cbar">' + av(nama, 36) + '<b>Kurator: ' + esc(nama) + '</b><span class="cbio">' + esc((p && p.bio) || 'Koleksi video pilihan di ekosistem ToFarmer.') + '</span><button class="btn" data-c="">✕ Semua kurator</button>' + (adminTube && kv && kv.owner_wallet ? '<button class="btn bahaya" type="button" data-blokirk="' + esc(kv.owner_wallet) + '">🚫 Blokir kurator</button>' : '') + '</div>';
   }
   if (q) h += tabCari();
   else if (tab === 'beranda') h += tabBeranda();
   else if (tab === 'video') h += tabVideo();
   else if (tab === 'srott') h += tabSrott();
   else if (tab === 'pilar') h += tabPilar();
+  else if (tab === 'kelola') h += tabKelola();
   else h += tabSaya();
   $('tab-body').innerHTML = h;
+  pasangSentinel();
+  if (tab === 'kelola' && !q) isiKelola();
 }
 function setTab(t, pf) { tab = t; pilarF = pf === undefined ? 'all' : pf; render(); window.scrollTo({ top: 0 }); }
 
@@ -646,7 +755,8 @@ function showWatch(id) {
     '<div class="wrow"><div class="who" data-c="' + esc(ownerKey(v)) + '" style="cursor:pointer">' + av(v.owner_username, 42) + '<div><b>' + esc(v.owner_username) + '</b><small>' + esc(v.author_name || 'YouTube') + ' · ' + waktu(v.published_at) + ' · 👁 ' + num(v.tonton_count) + '</small></div></div>' +
     rxBtn(v, 'sruput', '☕') + rxBtn(v, 'cangkul', '⛏️') +
     '<button class="btn" type="button" data-share="' + v.id + '">🔗 Bagikan</button>' +
-    '<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + encodeURIComponent(v.video_id) + '">YouTube ↗</a></div>' +
+    '<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + encodeURIComponent(v.video_id) + '">YouTube ↗</a>' +
+    (bolehKelola(v) ? '<button class="btn bahaya" type="button" data-mod="' + v.id + '">' + (adminTube && v.owner_wallet !== wallet ? '🛡 Moderasi' : '🗑 Hapus') + '</button>' : '') + '</div>' +
     '<div>' + pilarTag(v) + '</div>' +
     (v.owner_wallet === wallet && canAdd ? '<select class="psel" style="max-width:320px" data-psel="' + v.id + '">' + pilarOpts(v.pilar).replace('— Belum dikategorikan —', 'Atur pilar…') + '</select>' : '') +
     '<h3 class="kom-h">💬 Komentar (<span data-kc="' + v.id + '">' + num(v.jumlah_komentar) + '</span>)</h3><div id="w-kom"></div></div>' +
@@ -661,96 +771,155 @@ function showChannel() {
 }
 
 // ── SROTT: umpan vertikal layar penuh (adaptif sinyal & cache berbatas) ──
-let sList = [], sObs = null, sAktif = null, bisu = true, tkTimer = null, tkId = null;
-const ytCmd = (frame, func) => { try { frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*'); } catch (e) {} };
+let sList = [], sItems = [], sAktif = null, sIdx = -1, sTimer = null, sTunggu = null, sTampil = 0, tkTimer = null, tkId = null;
+// Suara menyala sebagai bawaan (pilihan terakhir pengguna diingat)
+let bisu = (function () { try { return localStorage.getItem('tube_bisu') === '1'; } catch (e) { return false; } })();
+const ytCmd = (frame, func, args) => { try { frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*'); } catch (e) {} };
 
 function sItem(v) {
   return '<section class="s-item" data-id="' + v.id + '"><div class="s-stage" style="background-image:url(' + THUMB(v.video_id) + ')"></div><div class="s-status" data-status>Menyiapkan…</div><div class="s-tap"></div><div class="s-ticker"></div>' +
     '<div class="s-info"><span class="who" data-c="' + esc(ownerKey(v)) + '">' + av(v.owner_username, 34) + '@' + esc(v.owner_username) + '</span><p>' + esc(v.title) + '</p>' + (v.pilar ? '<p style="color:var(--y2);font-size:.72rem">' + PILAR[v.pilar].i + ' Pilar ' + v.pilar + ' · ' + esc(PILAR[v.pilar].c) + '</p>' : '') + '</div>' +
     '<div class="s-aksi"><button type="button" data-kom="' + v.id + '"><span>💬</span><small data-kc="' + v.id + '">' + num(v.jumlah_komentar) + '</small></button>' +
     rxBtn(v, 'sruput', '☕', 's') + rxBtn(v, 'cangkul', '⛏️', 's') +
-    '<button type="button" data-mute>' + (bisu ? '🔇' : '🔊') + '</button><button type="button" data-share="' + v.id + '" data-h="s">🔗</button></div></section>';
+    '<button type="button" data-mute>' + (bisu ? '🔇' : '🔊') + '</button><button type="button" data-share="' + v.id + '" data-h="s">🔗</button>' +
+    (bolehKelola(v) ? '<button type="button" data-mod="' + v.id + '">' + (adminTube && v.owner_wallet !== wallet ? '🛡' : '🗑') + '</button>' : '') + '</div></section>';
+}
+// Status pemutar dari YouTube (dikirim lewat postMessage setelah 'listening'): 1 = sedang berputar
+const stateYT = new WeakMap();
+window.addEventListener('message', ev => {
+  if (typeof ev.data !== 'string' || String(ev.origin).indexOf('youtube.com') < 0) return;
+  let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+  if (!d) return;
+  let st = null;
+  if (d.event === 'onStateChange') st = d.info;
+  else if (d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number') st = d.info.playerState;
+  if (typeof st !== 'number') return;
+  stateYT.set(ev.source, st);
+  const f = sAktif && sAktif.querySelector('iframe');
+  if (f && f.contentWindow === ev.source) {
+    const lab = sAktif.querySelector('[data-status]');
+    if (st === 1 && lab) lab.hidden = true;
+    else if (st === 3 && lab && !sAktif.classList.contains('jeda')) { lab.hidden = false; lab.textContent = 'Memuat video…'; }
+  }
+});
+
+function putarSrott(it, dariAwal) {
+  const f = it.querySelector('iframe'); if (!f) return;
+  if (dariAwal) ytCmd(f, 'seekTo', [0, true]);
+  ytCmd(f, bisu ? 'mute' : 'unMute');
+  ytCmd(f, 'playVideo');
+  it.classList.remove('jeda');
+}
+function hentikanSrott(it) {                       // diam seketika: bisu + jeda (tidak menunggu apa pun)
+  const f = it && it.querySelector('iframe'); if (!f) return;
+  ytCmd(f, 'mute'); ytCmd(f, 'pauseVideo');
 }
 function pasangIframeSrott(it, putarOtomatis) {
   const v = getV(it.dataset.id); if (!v) return;
   const st = it.querySelector('.s-stage');
   const stLabel = it.querySelector('[data-status]');
-  if (st.querySelector('iframe')) return;
-  if (stLabel) { stLabel.hidden = false; stLabel.textContent = 'Memuat video…'; }
-  const autoParam = putarOtomatis ? '1' : '0';
-  st.innerHTML = '<iframe loading="lazy" src="https://www.youtube.com/embed/' + encodeURIComponent(v.video_id) + '?autoplay=' + autoParam + '&mute=1&loop=1&playlist=' + encodeURIComponent(v.video_id) + '&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  if (st.querySelector('iframe')) {                // sudah terpasang: cukup putar atau jeda
+    if (putarOtomatis) putarSrott(it, true); else hentikanSrott(it);
+    return;
+  }
+  if (putarOtomatis && stLabel) { stLabel.hidden = false; stLabel.textContent = 'Memuat video…'; }
+  const id = encodeURIComponent(v.video_id);
+  const mute = (putarOtomatis && !bisu) ? '0' : '1';   // video aktif langsung bersuara; yang disiapkan di belakang selalu bisu
+  st.innerHTML = '<iframe src="https://www.youtube.com/embed/' + id + '?autoplay=' + (putarOtomatis ? '1' : '0') + '&mute=' + mute +
+    '&loop=1&playlist=' + id + '&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin) +
+    '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   const f = st.querySelector('iframe');
   f.onload = () => {
-    if (stLabel) stLabel.hidden = true;
-    if (putarOtomatis && !bisu) setTimeout(() => ytCmd(f, 'unMute'), 450);
+    try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) {}
+    if (sAktif === it) putarSrott(it, false); else { hentikanSrott(it); if (stLabel) stLabel.hidden = true; }
   };
 }
 function lepasIframeSrott(it) {
   const st = it.querySelector('.s-stage');
   const stLabel = it.querySelector('[data-status]');
-  if (st && st.querySelector('iframe')) st.innerHTML = '';
+  const f = st && st.querySelector('iframe');
+  if (f) { try { f.src = 'about:blank'; } catch (e) {} f.remove(); }   // putus suara seketika
   if (stLabel) { stLabel.hidden = false; stLabel.textContent = 'Menyiapkan…'; }
   it.classList.remove('jeda');
 }
 function jagaJendelaSrott(items, aktifIdx) {
-  const sig = profilSinyal();
-  const radius = sig.hemat ? 0 : 1;
+  const radius = profilSinyal().hemat ? 0 : 1;
   items.forEach((it, i) => {
     const jarak = Math.abs(i - aktifIdx);
-    if (i === aktifIdx) {
-      pasangIframeSrott(it, true);
-    } else if (jarak <= radius) {
-      pasangIframeSrott(it, false);
-    } else {
-      lepasIframeSrott(it);
-    }
+    if (i === aktifIdx) pasangIframeSrott(it, true);
+    else if (jarak <= radius) pasangIframeSrott(it, false);
+    else lepasIframeSrott(it);
   });
 }
-function openSrott(list, id) {
+function hitungIdxSrott() {
+  const feed = $('s-feed'), h = feed.clientHeight || window.innerHeight;
+  return Math.max(0, Math.min(Math.max(0, sItems.length - 1), Math.round(feed.scrollTop / h)));
+}
+function onScrollSrott() {
+  const i = hitungIdxSrott();
+  if (i === sIdx) return;
+  if (sAktif) hentikanSrott(sAktif);               // video sebelumnya langsung diam, jangan menunggu video baru
+  sIdx = i; sAktif = sItems[i];
+  clearTimeout(sTimer);
+  sTimer = setTimeout(() => { if (sItems[i]) sMulai(sItems[i], i, sItems); }, 160);   // baru putar setelah gulir berhenti
+  if (i >= sTampil - 3) tambahSrott();
+}
+function tambahSrott() {
+  if (sTampil >= sList.length) return;
+  const next = sList.slice(sTampil, sTampil + 10);
+  $('s-feed').insertAdjacentHTML('beforeend', next.map(sItem).join(''));
+  sTampil += next.length;
+  sItems = [...$('s-feed').querySelectorAll('.s-item')];
+}
+function openSrott(list, id, dariRute) {
   syncModeBadge();
   const sumber = (list && list.length ? list : allVideos.filter(v => v.is_short));
-  const batas = profilSinyal().hemat ? 24 : 60;
-  sList = sumber.slice(0, batas);
+  sList = sumber.slice(0, profilSinyal().hemat ? 40 : 120);
   if (!sList.length) { toast('Belum ada srott.'); return; }
   let idx = sList.findIndex(v => String(v.id) === String(id)); if (idx < 0) idx = 0;
   $('v-watch').hidden = true;
   const el = $('srott'); el.hidden = false; el.classList.remove('kom');
   document.body.style.overflow = 'hidden';
   const feed = $('s-feed');
-  if (sObs) sObs.disconnect();
-  feed.innerHTML = sList.map(sItem).join('');
-  const items = [...feed.querySelectorAll('.s-item')];
-  sObs = new IntersectionObserver(es => es.forEach(e => {
-    const it = e.target;
-    const idxItem = items.indexOf(it);
-    if (e.isIntersecting) {
-      sMulai(it, idxItem, items);
-    } else if (Math.abs(idxItem - items.indexOf(sAktif || it)) > (profilSinyal().hemat ? 0 : 1)) {
-      lepasIframeSrott(it);
-    }
-  }), { root: feed, threshold: .65 });
-  items.forEach(it => sObs.observe(it));
-  feed.scrollTop = idx * window.innerHeight;
-  items[idx].scrollIntoView();
-  sMulai(items[idx], idx, items);
-  history.pushState(null, '', '#s=' + sList[idx].id);
+  clearTimeout(sTimer);
+  sTampil = Math.min(sList.length, Math.max(idx + 8, 12));
+  feed.innerHTML = sList.slice(0, sTampil).map(sItem).join('');
+  sItems = [...feed.querySelectorAll('.s-item')];
+  feed.onscroll = onScrollSrott;
+  feed.scrollTop = idx * (feed.clientHeight || window.innerHeight);
+  sIdx = idx; sAktif = sItems[idx];
+  sMulai(sItems[idx], idx, sItems);
+  history[dariRute ? 'replaceState' : 'pushState'](null, '', '#s=' + sList[idx].id);
 }
 function sMulai(it, idx, items) {
   const v = getV(it.dataset.id); if (!v) return;
-  sAktif = it;
+  sAktif = it; sIdx = idx;
   catatTonton(v);
   preloadThumbTetangga(sList, idx);
-  jagaJendelaSrott(items || [...$('s-feed').querySelectorAll('.s-item')], idx);
+  jagaJendelaSrott(items || sItems, idx);
   it.classList.remove('jeda');
   history.replaceState(null, '', '#s=' + v.id);
   tickerMulai(it, v.id);
+  // bila peramban menahan autoplay bersuara, beri tahu pengguna cukup mengetuk layar
+  clearTimeout(sTunggu);
+  sTunggu = setTimeout(() => {
+    const f = it.querySelector('iframe'), lab = it.querySelector('[data-status]');
+    if (sAktif !== it || !f || it.classList.contains('jeda')) return;
+    if (stateYT.get(f.contentWindow) !== 1 && lab) { lab.hidden = false; lab.textContent = 'Ketuk layar untuk memutar'; }
+  }, 3200);
 }
 function closeSrott(silent) {
-  if (sObs) { sObs.disconnect(); sObs = null; }
+  clearTimeout(sTimer); clearTimeout(sTunggu);
+  const feedx = $('s-feed'); feedx.onscroll = null;
+  feedx.querySelectorAll('iframe').forEach(f => { try { f.src = 'about:blank'; } catch (e) {} f.remove(); });   // matikan semua suara
+  sItems = []; sIdx = -1;
   tickerStop(); sAktif = null;
   $('s-feed').innerHTML = ''; $('srott').hidden = true; $('srott').classList.remove('kom'); $('s-sheet').classList.remove('on');
   document.body.style.overflow = '';
-  if (!silent) { history.pushState(null, '', location.pathname + location.search); route(); }
+  if (!silent) {
+    if (masukDeepLink) { masukDeepLink = false; history.back(); return; }   // datang dari beranda: kembali ke beranda
+    history.pushState(null, '', location.pathname + location.search); route();
+  }
 }
 // komentar berjalan di atas video (memakai cache berbatas)
 function tickerStop() { clearInterval(tkTimer); tkTimer = null; tkId = null; document.querySelectorAll('.s-ticker').forEach(t => { t.innerHTML = ''; }); }
@@ -779,22 +948,36 @@ function tutupSheet() {
 $('s-sheet-x').onclick = tutupSheet;
 $('s-back').onclick = () => closeSrott(false);
 $('s-feed').addEventListener('click', e => {
-  if (e.target.closest('.s-tap')) {
-    const it = e.target.closest('.s-item'), f = it.querySelector('iframe');
-    if (!f) { pasangIframeSrott(it, true); return; }
-    const jeda = it.classList.toggle('jeda'); ytCmd(f, jeda ? 'pauseVideo' : 'playVideo');
+  if (!e.target.closest('.s-tap')) return;
+  const it = e.target.closest('.s-item'), f = it.querySelector('iframe');
+  if (!f) { pasangIframeSrott(it, true); return; }
+  const lab = it.querySelector('[data-status]');
+  if (stateYT.get(f.contentWindow) !== 1 && !it.classList.contains('jeda')) {   // belum berputar (autoplay ditahan): ketuk = putar + bunyi
+    putarSrott(it, false); if (lab) lab.hidden = true; return;
   }
+  const jeda = it.classList.toggle('jeda'); ytCmd(f, jeda ? 'pauseVideo' : 'playVideo');
+});
+document.addEventListener('visibilitychange', () => {
+  if (!sAktif) return;
+  if (document.hidden) hentikanSrott(sAktif);
+  else if (!sAktif.classList.contains('jeda')) putarSrott(sAktif, false);
 });
 
 // ── Klik global ──
 document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('select')) return;
+  const md = t.closest('[data-mod]'); if (md) { e.stopPropagation(); bukaMod(md.dataset.mod); return; }
+  const pu = t.closest('[data-putus]'); if (pu) { putusChannel(pu); return; }
+  const bb = t.closest('[data-bukablokir]'); if (bb) { bukaBlokir(bb.dataset.bukablokir); return; }
+  const dt = t.closest('[data-deteksi]'); if (dt) { deteksiUlang(dt); return; }
+  const bk = t.closest('[data-blokirk]'); if (bk) { blokirKurator(bk.dataset.blokirk); return; }
   const rx = t.closest('[data-rx]'); if (rx) { reaksi(rx.dataset.id, rx.dataset.rx); return; }
   const sh = t.closest('[data-share]'); if (sh) { bagikan(sh.dataset.share, sh.dataset.h || 'v'); return; }
   const km = t.closest('[data-kom]'); if (km) { bukaSheet(km.dataset.kom); return; }
   if (t.closest('[data-mute]')) {
     bisu = !bisu;
+    try { localStorage.setItem('tube_bisu', bisu ? '1' : '0'); } catch (e) {}
     document.querySelectorAll('[data-mute]').forEach(b => { b.textContent = bisu ? '🔇' : '🔊'; });
     const f = sAktif && sAktif.querySelector('iframe'); if (f) ytCmd(f, bisu ? 'mute' : 'unMute');
     return;
@@ -833,6 +1016,76 @@ document.addEventListener('keydown', e => {
   }
 });
 
+// ── Moderasi, hapus, putus channel (pemilik atau kurator utama) ──
+let modId = null;
+async function sesudahModerasi() {
+  hapusSessionCache('tof_tube_data_v1');
+  await muat(true);
+  if (!$('v-watch').hidden || !$('srott').hidden) { closeSrott(true); history.pushState(null, '', location.pathname + location.search); }
+  route();
+}
+function bukaMod(id) {
+  const v = getV(id); if (!v) return;
+  modId = id;
+  const orangLain = adminTube && v.owner_wallet !== wallet;
+  $('mod-judul').textContent = orangLain ? '🛡 Moderasi kurator utama' : 'Hapus video';
+  $('mod-info').textContent = v.title + ' — oleh ' + v.owner_username;
+  $('mod-admin').hidden = !adminTube;
+  $('mod-admin').style.display = adminTube ? 'flex' : 'none';
+  $('mod-alasan').value = '';
+  document.querySelector('input[name="mod-aksi"][value="hapus"]').checked = true;
+  $('modmodal').classList.add('on');
+}
+$('mod-batal').onclick = () => $('modmodal').classList.remove('on');
+$('mod-ok').onclick = async () => {
+  const v = getV(modId); if (!v) return;
+  const aksi = (document.querySelector('input[name="mod-aksi"]:checked') || {}).value || 'hapus';
+  const alasan = $('mod-alasan').value.trim();
+  const btn = $('mod-ok'); btn.disabled = true;
+  const r = aksi === 'blokir-kurator'
+    ? await vault('tube_blokir_kurator', { wallet: v.owner_wallet, alasan })
+    : await vault('tube_hapus_video', { video_id: v.id, blokir: aksi === 'blokir-video', alasan });
+  btn.disabled = false;
+  if (!r.ok) { toast(PESAN[r.error] || r.error || 'Gagal.'); return; }
+  $('modmodal').classList.remove('on');
+  toast(aksi === 'blokir-kurator' ? 'Kurator diblokir, koleksinya dihapus.' : aksi === 'blokir-video' ? 'Video dihapus dan diblokir.' : 'Video dihapus.');
+  await sesudahModerasi();
+};
+async function blokirKurator(w) {
+  const alasan = prompt('Blokir kurator ini? Semua video & channel-nya akan dihapus.\nAlasan (opsional):');
+  if (alasan === null) return;
+  const r = await vault('tube_blokir_kurator', { wallet: w, alasan: alasan.trim() });
+  if (!r.ok) { toast(PESAN[r.error] || r.error || 'Gagal.'); return; }
+  toast('Kurator diblokir (' + (r.video || 0) + ' video dihapus).');
+  creator = ''; await sesudahModerasi();
+}
+async function putusChannel(b) {
+  const hv = b.dataset.hv === '1', blk = b.dataset.blk === '1';
+  let alasan = '';
+  if (blk) { const x = prompt('Blokir channel ini? Video-nya ikut dihapus dan channel tidak bisa disambungkan lagi.\nAlasan (opsional):'); if (x === null) return; alasan = x.trim(); }
+  else if (!confirm(hv ? 'Putus channel dan HAPUS semua video hasil sinkronnya?' : 'Putus koneksi channel ini? (video yang sudah masuk tetap ada)')) return;
+  b.disabled = true;
+  const r = await vault('tube_putus_channel', { channel_id: b.dataset.putus, hapus_video: hv, blokir: blk, alasan });
+  b.disabled = false;
+  if (!r.ok) { toast(PESAN[r.error] || r.error || 'Gagal.'); return; }
+  toast('Channel diputus' + (hv ? ' (' + (r.video_terhapus || 0) + ' video dihapus)' : '') + '.');
+  hapusSessionCache('tof_tube_data_v1'); await muat(true); render();
+}
+async function bukaBlokir(id) {
+  if (!confirm('Buka blokir ini?')) return;
+  const r = await vault('tube_blokir_buka', { id });
+  if (!r.ok) { toast(PESAN[r.error] || r.error || 'Gagal.'); return; }
+  toast('Blokir dibuka.'); isiKelola();
+}
+async function deteksiUlang(b) {
+  b.disabled = true; b.textContent = 'Memeriksa ke YouTube…';
+  const r = await fn('deteksi_ulang', { owner_wallet: wallet });
+  b.disabled = false; b.textContent = '🔄 Deteksi ulang Srott';
+  if (!r.ok) { toast(r.error || 'Gagal.'); return; }
+  toast(r.jadi_srott + ' video dikenali sebagai Srott (dari ' + r.dicek + ' yang dicek).');
+  if (r.jadi_srott) { hapusSessionCache('tof_tube_data_v1'); await muat(true); render(); }
+}
+
 // ── Pencarian, merek, rute ──
 function jalankanCari() {
   q = $('q').value.trim();
@@ -846,7 +1099,7 @@ $('brand').onclick = () => { q = ''; $('q').value = ''; creator = ''; tab = 'ber
 function route() {
   const m = location.hash.slice(1).match(/^(v|s)=([\w-]+)/);
   if (m && m[1] === 'v') { closeSrott(true); showWatch(m[2]); }
-  else if (m && m[1] === 's') { showChannel(); if ($('srott').hidden) openSrott(null, m[2]); }
+  else if (m && m[1] === 's') { showChannel(); if ($('srott').hidden) openSrott(null, m[2], true); }
   else { closeSrott(true); showChannel(); }
 }
 window.addEventListener('hashchange', route);
@@ -880,17 +1133,17 @@ $('m-submit').onclick = async () => {
     if (mMode === 'manual') {
       const url = $('i-url').value.trim();
       if (!url) { msg.textContent = 'Tempelkan link video atau srott terlebih dahulu.'; return; }
-      r = await fn('add_manual_video', { owner_wallet: wallet, owner_username: uname, video_url: url, custom_title: $('i-title').value.trim(), is_short: $('i-short').checked, pilar: $('i-pilar').value });
+      r = await fn('add_manual_video', { owner_wallet: wallet, owner_username: uname, video_url: url, custom_title: $('i-title').value.trim(), pilar: $('i-pilar').value });
       if (!r.ok) { msg.textContent = r.error || 'Gagal menambahkan video.'; return; }
-      $('i-url').value = ''; $('i-title').value = ''; $('i-short').checked = false; $('i-pilar').value = '';
-      toast('Berhasil menambahkan "' + r.title + '"');
+      $('i-url').value = ''; $('i-title').value = ''; $('i-pilar').value = '';
+      toast('Berhasil menambahkan "' + r.title + '"' + (r.is_short ? ' sebagai Srott 🌀' : ''));
     } else {
       const url = $('i-channel').value.trim();
       if (!url) { msg.textContent = 'Tempelkan link channel terlebih dahulu.'; return; }
       r = await fn('connect_channel', { owner_wallet: wallet, owner_username: uname, channel_url: url, pilar: $('i-cpilar').value });
       if (!r.ok) { msg.textContent = r.error || 'Channel tidak ditemukan.'; return; }
       $('i-channel').value = ''; $('i-cpilar').value = '';
-      toast('Channel "' + r.channel_title + '" terhubung (' + r.synced_count + ' video).');
+      toast('Channel "' + r.channel_title + '" terhubung (' + r.synced_count + ' video, ' + (r.srott_count || 0) + ' srott).');
     }
     $('modal').classList.remove('on');
     hapusSessionCache('tof_tube_data_v1');
@@ -902,7 +1155,11 @@ $('m-submit').onclick = async () => {
 // ── Mulai ──
 (async function mulai() {
   syncModeBadge();
+  masukDeepLink = /^#s=/.test(location.hash) && !!document.referrer && document.referrer.indexOf(location.origin) === 0;
   await muat(false); route();
+  if (sesi()) vault('tube_peran').then(r => {             // kurator utama (pengurus): tombol moderasi muncul di semua konten
+    if (r && r.ok && r.admin) { adminTube = true; if ($('srott').hidden && $('v-watch').hidden) render(); }
+  });
   if (canAdd) {
     const r = await fn('refresh_feeds', { owner_wallet: wallet });
     if (r.ok && r.new_videos > 0) {
