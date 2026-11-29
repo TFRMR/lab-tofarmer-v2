@@ -35,14 +35,8 @@ a{color:inherit}
 
 .wrap{max-width:1320px;margin:0 auto;padding:0 16px 40px}
 
-/* kepala channel */
-.chead{display:flex;gap:18px;align-items:center;padding:22px 4px 10px;flex-wrap:wrap}
-.cav{width:76px;height:76px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:1.85rem;color:var(--y2);background:linear-gradient(135deg,rgba(34,197,94,.3),rgba(234,179,8,.25));border:2px solid var(--g2)}
-.cinfo{flex:1;min-width:220px}
-.cinfo h1{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--t)}
-.cinfo .meta{font-size:.78rem;color:var(--gs);margin-top:3px}
-.cinfo .desc{font-size:.82rem;color:var(--tm);margin-top:6px;line-height:1.55;max-width:760px}
-.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--bd);margin-top:8px;scrollbar-width:none}
+/* navigasi & filter */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--bd);padding-top:6px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{background:none;border:0;border-bottom:3px solid transparent;padding:12px 16px;font-size:.84rem;font-weight:700;color:var(--tm);white-space:nowrap}
 .tab:hover{color:var(--y2)}
@@ -182,7 +176,7 @@ a{color:inherit}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);transform:translateX(-50%);z-index:120;background:rgba(34,197,94,.96);color:#04210f;padding:8px 16px;border-radius:999px;font-size:.78rem;font-weight:700;max-width:88vw;text-align:center}
 
 @media(max-width:900px){.wlay{grid-template-columns:1fr}.nx img{width:130px}}
-@media(max-width:640px){.top-in{flex-wrap:wrap;justify-content:space-between}.search{order:5;flex-basis:100%;max-width:none}.grid{grid-template-columns:1fr}.cinfo h1{font-size:1.3rem}.cav{width:64px;height:64px;font-size:1.5rem}.wrap{padding:0 12px 40px}}
+@media(max-width:640px){.top-in{flex-wrap:wrap;justify-content:space-between}.search{order:5;flex-basis:100%;max-width:none}.grid{grid-template-columns:1fr}.wrap{padding:0 12px 40px}}
 </style>
 </head>
 <body>
@@ -201,14 +195,6 @@ a{color:inherit}
 
 <main class="wrap">
   <section id="v-channel">
-    <div class="chead">
-      <div class="cav">▶</div>
-      <div class="cinfo">
-        <h1>ToFarmer Tube</h1>
-        <div class="meta" id="c-meta">Memuat…</div>
-        <div class="desc">Kurasi video yang berhubungan dengan ToFarmer atau perlu ditonton untuk koleksi yang lebih terarah — dikelompokkan per pilar: komunitas, teknologi, ladang, finansial, dan refleksi.</div>
-      </div>
-    </div>
     <nav class="tabs" id="tabs"></nav>
     <div id="tab-body"></div>
   </section>
@@ -481,11 +467,6 @@ function base() {
 const byPilar = l => pilarF === 'all' ? l : l.filter(v => (v.pilar || 0) === pilarF);
 
 // ── Halaman channel ──
-function renderMeta() {
-  const vids = allVideos.filter(v => !v.is_short).length, sh = allVideos.length - vids;
-  const kur = new Set(allVideos.map(ownerKey)).size;
-  $('c-meta').textContent = '@tofarmertube · ' + vids + ' video · ' + sh + ' srott · ' + kur + ' kurator';
-}
 function renderTabs() {
   const t = [['beranda', 'Beranda'], ['video', 'Video'], ['srott', 'Srott'], ['pilar', 'Pilar'], ['saya', 'Koleksi Saya']];
   $('tabs').innerHTML = t.filter(x => x[0] !== 'saya' || canAdd).map(x => '<button class="tab' + (tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '">' + x[1] + '</button>').join('');
@@ -534,7 +515,7 @@ function tabCari() {
   return (vids.length || sh.length) ? h : '<div class="kosong">Tidak ada hasil untuk “' + esc(q) + '”.</div>';
 }
 function render() {
-  renderMeta(); renderTabs();
+  renderTabs();
   let h = '';
   if (creator) {
     const p = prof[creator], nama = (p && p.username) || creator;
