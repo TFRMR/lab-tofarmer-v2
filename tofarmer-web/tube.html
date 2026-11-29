@@ -122,16 +122,19 @@ a{color:inherit}
 .nx h4{font-size:.8rem;color:var(--t);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .nx p{font-size:.68rem;color:var(--tm);margin-top:3px}
 
-/* srott (layar penuh, geser vertikal seperti video.html) */
+/* srott (layar penuh, adaptif sinyal & cache berbatas) */
 #srott{position:fixed;inset:0;z-index:80;background:#040805}
 .s-top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 22px;background:linear-gradient(rgba(4,8,5,.85),transparent)}
 .s-top button{background:none;border:0;color:var(--g2);font-size:.82rem;font-weight:700}
 .s-top b{color:var(--y2);font-size:.95rem}
+.s-mode{font-size:.66rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(18,35,24,.82);border:1px solid var(--bg-g);color:var(--gm)}
+.s-mode.hemat{border-color:rgba(234,179,8,.45);color:var(--y2)}
 .s-feed{height:100dvh;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
 .s-feed::-webkit-scrollbar{display:none}
 .s-item{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden}
 .s-stage{position:absolute;inset:0;display:flex;justify-content:center;background:#000 center/contain no-repeat}
 .s-stage iframe{height:100%;aspect-ratio:9/16;max-width:100%;border:0}
+.s-status{position:absolute;top:calc(env(safe-area-inset-top,0px) + 52px);left:50%;transform:translateX(-50%);z-index:2;padding:4px 12px;border-radius:999px;background:rgba(6,12,8,.72);border:1px solid rgba(255,255,255,.12);color:var(--gm);font-size:.7rem;font-weight:600;pointer-events:none}
 .s-tap{position:absolute;inset:0;z-index:2}
 .s-item.jeda .s-tap::after{content:"▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#fff}
 .s-info{position:absolute;z-index:3;left:0;right:64px;bottom:0;padding:40px 16px calc(env(safe-area-inset-bottom,0px) + 22px);background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
@@ -152,7 +155,7 @@ a{color:inherit}
 .sh-h button{background:none;border:0;color:var(--tm);font-size:1.1rem}
 #s-sheet-box{flex:1;overflow-y:auto;padding:6px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 #srott.kom .s-stage{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 44px);height:calc(44dvh - 44px - env(safe-area-inset-top,0px))}
-#srott.kom .s-info,#srott.kom .s-aksi,#srott.kom .s-ticker{display:none}
+#srott.kom .s-info,#srott.kom .s-aksi,#srott.kom .s-ticker,#srott.kom .s-status{display:none}
 @media(min-width:900px){
   #s-sheet{pointer-events:none}
   .sh-in{pointer-events:auto;left:auto;top:0;height:auto;width:400px;border-radius:0;border-top:0;border-left:1px solid var(--bg-g)}
@@ -215,7 +218,11 @@ a{color:inherit}
 
 <!-- SROTT: video pendek layar penuh -->
 <div id="srott" hidden>
-  <div class="s-top"><button id="s-back" type="button">← Kembali</button><b>🌀 Srott</b><span style="width:60px"></span></div>
+  <div class="s-top">
+    <button id="s-back" type="button">← Kembali</button>
+    <b>🌀 Srott</b>
+    <span class="s-mode" id="s-mode">⚡ Lancar</span>
+  </div>
   <div class="s-feed" id="s-feed"></div>
   <div id="s-sheet"><div class="sh-in">
     <div class="sh-h"><span>💬 Komentar</span><button type="button" id="s-sheet-x" aria-label="Tutup">✕</button></div>
@@ -275,9 +282,79 @@ const PESAN = {
 
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const THUMB = id => 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg';
 const ownerKey = v => String(v.owner_username || '').toLowerCase();
 const num = n => Number(n) || 0;
+
+// ── Adaptif sinyal & cache berbatas khusus Srott ──
+const SROTT_CACHE_TTL_MS = 4 * 60 * 1000;
+const SROTT_CACHE_MAX = 30;
+const srottKomCache = new Map();
+const srottThumbPreloaded = new Set();
+
+function profilSinyal() {
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const eff = String((conn && conn.effectiveType) || '').toLowerCase();
+  const hemat = Boolean((conn && conn.saveData) || ['slow-2g', '2g', '3g'].includes(eff));
+  return {
+    hemat,
+    label: hemat ? ('🐢 Hemat' + (eff ? ' · ' + eff : '')) : ('⚡ Lancar' + (eff ? ' · ' + eff : ''))
+  };
+}
+function THUMB(id, paksaHq) {
+  const q = (!paksaHq && profilSinyal().hemat) ? 'mqdefault' : 'hqdefault';
+  return 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/' + q + '.jpg';
+}
+function cacheSet(map, key, val) {
+  if (map.has(key)) map.delete(key);
+  map.set(key, { val, exp: Date.now() + SROTT_CACHE_TTL_MS });
+  while (map.size > SROTT_CACHE_MAX) {
+    const oldest = map.keys().next().value;
+    map.delete(oldest);
+  }
+}
+function cacheGet(map, key) {
+  const entry = map.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.exp) { map.delete(key); return null; }
+  map.delete(key);
+  map.set(key, entry);
+  return entry.val;
+}
+function bacaSessionCache(k) {
+  try {
+    const raw = sessionStorage.getItem(k);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || Date.now() > obj.exp) { sessionStorage.removeItem(k); return null; }
+    return obj.val;
+  } catch (e) { return null; }
+}
+function tulisSessionCache(k, val) {
+  try { sessionStorage.setItem(k, JSON.stringify({ val, exp: Date.now() + SROTT_CACHE_TTL_MS })); } catch (e) {}
+}
+function hapusSessionCache(k) {
+  try { sessionStorage.removeItem(k); } catch (e) {}
+}
+function preloadThumbTetangga(list, idx) {
+  if (!Array.isArray(list) || !list.length) return;
+  const maxAhead = profilSinyal().hemat ? 1 : 2;
+  for (let step = 1; step <= maxAhead; step++) {
+    const item = list[idx + step];
+    if (!item || !item.video_id) continue;
+    const url = THUMB(item.video_id);
+    if (srottThumbPreloaded.has(url)) continue;
+    srottThumbPreloaded.add(url);
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = url;
+  }
+}
+function syncModeBadge() {
+  const b = $('s-mode'); if (!b) return;
+  const sig = profilSinyal();
+  b.textContent = sig.label;
+  b.classList.toggle('hemat', sig.hemat);
+}
 
 function waktu(iso) {
   const d = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -338,15 +415,25 @@ function seimbang(a) {
   for (let i = 0; b.some(x => i < x.length); i++) b.forEach(x => { if (i < x.length) r.push(x[i]); });
   return r;
 }
-async function muat() {
+function terapkanData(videos, profiles) {
+  allVideos = videos || [];
+  prof = {};
+  (profiles || []).forEach(x => { if (x.username) prof[x.username.toLowerCase()] = x; });
+  mixOrder = seimbang(allVideos.filter(x => !x.is_short));
+}
+async function muat(paksaSegar) {
+  const cached = !paksaSegar && bacaSessionCache('tof_tube_data_v1');
+  if (cached && Array.isArray(cached.videos)) {
+    terapkanData(cached.videos, cached.profiles);
+  }
   const [v, p] = await Promise.all([
     sb.from('tof_yt_videos').select('*').order('published_at', { ascending: false }).limit(300),
     sb.from('profiles').select('username,avatar_url,bio')
   ]);
-  allVideos = v.data || [];
-  prof = {};
-  (p.data || []).forEach(x => { if (x.username) prof[x.username.toLowerCase()] = x; });
-  mixOrder = seimbang(allVideos.filter(x => !x.is_short));
+  if (!v.error && Array.isArray(v.data)) {
+    terapkanData(v.data, p.data || []);
+    tulisSessionCache('tof_tube_data_v1', { videos: v.data.slice(0, 120), profiles: p.data || [] });
+  }
   const s = sesi();
   reaksiSaya = {};
   if (s) {
@@ -368,7 +455,7 @@ const pilarOpts = cur => '<option value="">— Belum dikategorikan —</option>'
 const ownerSel = v => (tab === 'saya' && v.owner_wallet === wallet) ? '<select class="psel" data-psel="' + v.id + '">' + pilarOpts(v.pilar).replace('— Belum dikategorikan —', 'Atur pilar…') + '</select>' : '';
 
 function vcard(v) {
-  return '<article class="vc" data-v="' + v.id + '"><div class="th"><img loading="lazy" src="' + THUMB(v.video_id) + '" alt=""></div>' +
+  return '<article class="vc" data-v="' + v.id + '"><div class="th"><img loading="lazy" src="' + THUMB(v.video_id, true) + '" alt=""></div>' +
     '<div class="vb">' + av(v.owner_username, 36) + '<div><h3>' + esc(v.title) + '</h3><p>' + esc(v.author_name || 'YouTube') + '</p>' +
     '<p>Oleh <a data-c="' + esc(ownerKey(v)) + '">' + esc(v.owner_username) + '</a> · ' + waktu(v.published_at) + '</p>' +
     '<p>👁 ' + num(v.tonton_count) + ' · ☕ ' + num(v.sruput_count) + ' · ⛏️ ' + num(v.cangkul_count) + '</p>' + pilarTag(v) + ownerSel(v) + '</div></div></article>';
@@ -480,25 +567,45 @@ async function reaksi(id, tipe) {
   const v = getV(id);
   if (v) { v.sruput_count = r.sruput_count; v.cangkul_count = r.cangkul_count; }
   reaksiSaya[String(id)] = tipe; syncRx(id);
+  hapusSessionCache('tof_tube_data_v1');
 }
 const rxBtn = (v, t, ikon, cls) => cls === 's'
   ? '<button type="button" data-rx="' + t + '" data-id="' + v.id + '" class="' + (reaksiSaya[String(v.id)] === t ? 'on' : '') + '"><span>' + ikon + '</span><small>' + num(v[t + '_count']) + '</small></button>'
   : '<button type="button" class="rx' + (reaksiSaya[String(v.id)] === t ? ' on' : '') + '" data-rx="' + t + '" data-id="' + v.id + '"><span>' + ikon + '</span><b>' + num(v[t + '_count']) + '</b></button>';
 
-// ── Komentar (dipakai halaman putar & srott) ──
+// ── Komentar (dengan cache berbatas untuk Srott) ──
 function updKom(id, n) {
   const v = getV(id); if (v) v.jumlah_komentar = n;
   document.querySelectorAll('[data-kc="' + id + '"]').forEach(e => { e.textContent = n; });
 }
-async function komentar(box, id) {
+async function ambilKomentarSrott(id, paksaSegar) {
+  const key = String(id);
+  if (!paksaSegar) {
+    const mem = cacheGet(srottKomCache, key);
+    if (mem) return mem;
+    const ses = bacaSessionCache('tof_srott_kom_' + key);
+    if (ses) { cacheSet(srottKomCache, key, ses); return ses; }
+  }
+  const r = await sb.from('tof_yt_komentar').select('id,user_id,nama,komentar,dibuat').eq('video_id', id).order('dibuat', { ascending: false }).limit(25);
+  const d = r.data || [];
+  cacheSet(srottKomCache, key, d);
+  tulisSessionCache('tof_srott_kom_' + key, d);
+  return d;
+}
+async function komentar(box, id, opsiSrott) {
   const s = sesi(), boleh = canReact();
   box.innerHTML = '<div class="kform">' + (boleh
     ? '<textarea maxlength="500" placeholder="Tulis komentar…"></textarea><button class="btn pri" type="button" data-kirim>Kirim</button>'
     : '<button class="btn pri" type="button" data-login>Masuk untuk berkomentar</button>') + '</div><div class="klist">Memuat…</div>';
   const list = box.querySelector('.klist');
-  async function muatList() {
-    const r = await sb.from('tof_yt_komentar').select('id,user_id,nama,komentar,dibuat').eq('video_id', id).order('dibuat', { ascending: false }).limit(100);
-    const d = r.data || [];
+  async function muatList(paksaSegar) {
+    let d;
+    if (opsiSrott) {
+      d = await ambilKomentarSrott(id, paksaSegar);
+    } else {
+      const r = await sb.from('tof_yt_komentar').select('id,user_id,nama,komentar,dibuat').eq('video_id', id).order('dibuat', { ascending: false }).limit(100);
+      d = r.data || [];
+    }
     updKom(id, d.length);
     list.innerHTML = d.length ? d.map(c => '<div class="kit">' + av(c.nama, 32) + '<div><div class="nm">' + esc(c.nama) + '<span class="cc">✓</span><small>' + waktu(c.dibuat) + '</small></div><p>' + esc(c.komentar) + '</p>' +
       (s && String(c.user_id) === String(s.id) ? '<button type="button" data-del="' + c.id + '">Hapus</button>' : '') + '</div></div>').join('') : '<div style="color:var(--tm);font-size:.8rem">Belum ada komentar. Jadilah yang pertama.</div>';
@@ -511,16 +618,25 @@ async function komentar(box, id) {
     const r = await vault('tube_komentar_kirim', { video_id: id, komentar: teks });
     kirim.disabled = false;
     if (!r.ok) { toast(PESAN[r.error] || 'Gagal: ' + r.error); return; }
-    ta.value = ''; muatList();
+    ta.value = '';
+    if (opsiSrott) {
+      srottKomCache.delete(String(id));
+      hapusSessionCache('tof_srott_kom_' + String(id));
+    }
+    muatList(true);
   };
   const lg = box.querySelector('[data-login]'); if (lg) lg.onclick = keLogin;
   list.addEventListener('click', async e => {
     const b = e.target.closest('[data-del]'); if (!b || !confirm('Hapus komentarmu ini?')) return;
     const r = await vault('tube_komentar_hapus', { id: b.dataset.del });
     if (!r.ok) { toast(PESAN[r.error] || 'Gagal: ' + r.error); return; }
-    muatList();
+    if (opsiSrott) {
+      srottKomCache.delete(String(id));
+      hapusSessionCache('tof_srott_kom_' + String(id));
+    }
+    muatList(true);
   });
-  muatList();
+  muatList(false);
 }
 
 // ── Halaman putar ──
@@ -553,8 +669,8 @@ function showWatch(id) {
     '<div>' + pilarTag(v) + '</div>' +
     (v.owner_wallet === wallet && canAdd ? '<select class="psel" style="max-width:320px" data-psel="' + v.id + '">' + pilarOpts(v.pilar).replace('— Belum dikategorikan —', 'Atur pilar…') + '</select>' : '') +
     '<h3 class="kom-h">💬 Komentar (<span data-kc="' + v.id + '">' + num(v.jumlah_komentar) + '</span>)</h3><div id="w-kom"></div></div>' +
-    '<aside class="wnext"><h3>Tonton berikutnya</h3>' + next.map(x => '<div class="nx" data-v="' + x.id + '"><img loading="lazy" src="' + THUMB(x.video_id) + '" alt=""><div><h4>' + esc(x.title) + '</h4><p>' + esc(x.owner_username) + '</p><p>👁 ' + num(x.tonton_count) + '</p></div></div>').join('') + '</aside></div>';
-  komentar($('w-kom'), v.id);
+    '<aside class="wnext"><h3>Tonton berikutnya</h3>' + next.map(x => '<div class="nx" data-v="' + x.id + '"><img loading="lazy" src="' + THUMB(x.video_id, true) + '" alt=""><div><h4>' + esc(x.title) + '</h4><p>' + esc(x.owner_username) + '</p><p>👁 ' + num(x.tonton_count) + '</p></div></div>').join('') + '</aside></div>';
+  komentar($('w-kom'), v.id, false);
   window.scrollTo({ top: 0 });
 }
 function showChannel() {
@@ -563,19 +679,57 @@ function showChannel() {
   render();
 }
 
-// ── SROTT: umpan vertikal layar penuh (geser jempol atas-bawah) ──
+// ── SROTT: umpan vertikal layar penuh (adaptif sinyal & cache berbatas) ──
 let sList = [], sObs = null, sAktif = null, bisu = true, tkTimer = null, tkId = null;
 const ytCmd = (frame, func) => { try { frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*'); } catch (e) {} };
 
 function sItem(v) {
-  return '<section class="s-item" data-id="' + v.id + '"><div class="s-stage" style="background-image:url(' + THUMB(v.video_id) + ')"></div><div class="s-tap"></div><div class="s-ticker"></div>' +
+  return '<section class="s-item" data-id="' + v.id + '"><div class="s-stage" style="background-image:url(' + THUMB(v.video_id) + ')"></div><div class="s-status" data-status>Menyiapkan…</div><div class="s-tap"></div><div class="s-ticker"></div>' +
     '<div class="s-info"><span class="who" data-c="' + esc(ownerKey(v)) + '">' + av(v.owner_username, 34) + '@' + esc(v.owner_username) + '</span><p>' + esc(v.title) + '</p>' + (v.pilar ? '<p style="color:var(--y2);font-size:.72rem">' + PILAR[v.pilar].i + ' Pilar ' + v.pilar + ' · ' + esc(PILAR[v.pilar].c) + '</p>' : '') + '</div>' +
     '<div class="s-aksi"><button type="button" data-kom="' + v.id + '"><span>💬</span><small data-kc="' + v.id + '">' + num(v.jumlah_komentar) + '</small></button>' +
     rxBtn(v, 'sruput', '☕', 's') + rxBtn(v, 'cangkul', '⛏️', 's') +
     '<button type="button" data-mute>' + (bisu ? '🔇' : '🔊') + '</button><button type="button" data-share="' + v.id + '" data-h="s">🔗</button></div></section>';
 }
+function pasangIframeSrott(it, putarOtomatis) {
+  const v = getV(it.dataset.id); if (!v) return;
+  const st = it.querySelector('.s-stage');
+  const stLabel = it.querySelector('[data-status]');
+  if (st.querySelector('iframe')) return;
+  if (stLabel) { stLabel.hidden = false; stLabel.textContent = 'Memuat video…'; }
+  const autoParam = putarOtomatis ? '1' : '0';
+  st.innerHTML = '<iframe loading="lazy" src="https://www.youtube.com/embed/' + encodeURIComponent(v.video_id) + '?autoplay=' + autoParam + '&mute=1&loop=1&playlist=' + encodeURIComponent(v.video_id) + '&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  const f = st.querySelector('iframe');
+  f.onload = () => {
+    if (stLabel) stLabel.hidden = true;
+    if (putarOtomatis && !bisu) setTimeout(() => ytCmd(f, 'unMute'), 450);
+  };
+}
+function lepasIframeSrott(it) {
+  const st = it.querySelector('.s-stage');
+  const stLabel = it.querySelector('[data-status]');
+  if (st && st.querySelector('iframe')) st.innerHTML = '';
+  if (stLabel) { stLabel.hidden = false; stLabel.textContent = 'Menyiapkan…'; }
+  it.classList.remove('jeda');
+}
+function jagaJendelaSrott(items, aktifIdx) {
+  const sig = profilSinyal();
+  const radius = sig.hemat ? 0 : 1;
+  items.forEach((it, i) => {
+    const jarak = Math.abs(i - aktifIdx);
+    if (i === aktifIdx) {
+      pasangIframeSrott(it, true);
+    } else if (jarak <= radius) {
+      pasangIframeSrott(it, false);
+    } else {
+      lepasIframeSrott(it);
+    }
+  });
+}
 function openSrott(list, id) {
-  sList = (list && list.length ? list : allVideos.filter(v => v.is_short));
+  syncModeBadge();
+  const sumber = (list && list.length ? list : allVideos.filter(v => v.is_short));
+  const batas = profilSinyal().hemat ? 24 : 60;
+  sList = sumber.slice(0, batas);
   if (!sList.length) { toast('Belum ada srott.'); return; }
   let idx = sList.findIndex(v => String(v.id) === String(id)); if (idx < 0) idx = 0;
   $('v-watch').hidden = true;
@@ -586,21 +740,28 @@ function openSrott(list, id) {
   feed.innerHTML = sList.map(sItem).join('');
   const items = [...feed.querySelectorAll('.s-item')];
   sObs = new IntersectionObserver(es => es.forEach(e => {
-    const it = e.target, st = it.querySelector('.s-stage');
-    if (e.isIntersecting) { sMulai(it, st); } else { st.innerHTML = ''; it.classList.remove('jeda'); }
+    const it = e.target;
+    const idxItem = items.indexOf(it);
+    if (e.isIntersecting) {
+      sMulai(it, idxItem, items);
+    } else if (Math.abs(idxItem - items.indexOf(sAktif || it)) > (profilSinyal().hemat ? 0 : 1)) {
+      lepasIframeSrott(it);
+    }
   }), { root: feed, threshold: .65 });
   items.forEach(it => sObs.observe(it));
   feed.scrollTop = idx * window.innerHeight;
   items[idx].scrollIntoView();
+  sMulai(items[idx], idx, items);
   history.pushState(null, '', '#s=' + sList[idx].id);
 }
-function sMulai(it, st) {
+function sMulai(it, idx, items) {
   const v = getV(it.dataset.id); if (!v) return;
-  sAktif = it; catatTonton(v);
-  history.replaceState(null, '', '#s=' + v.id);
-  st.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(v.video_id) + '?autoplay=1&mute=1&loop=1&playlist=' + encodeURIComponent(v.video_id) + '&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  sAktif = it;
+  catatTonton(v);
+  preloadThumbTetangga(sList, idx);
+  jagaJendelaSrott(items || [...$('s-feed').querySelectorAll('.s-item')], idx);
   it.classList.remove('jeda');
-  if (!bisu) { const f = st.querySelector('iframe'); f.onload = () => setTimeout(() => ytCmd(f, 'unMute'), 500); }
+  history.replaceState(null, '', '#s=' + v.id);
   tickerMulai(it, v.id);
 }
 function closeSrott(silent) {
@@ -610,12 +771,12 @@ function closeSrott(silent) {
   document.body.style.overflow = '';
   if (!silent) { history.pushState(null, '', location.pathname + location.search); route(); }
 }
-// komentar berjalan di atas video
+// komentar berjalan di atas video (memakai cache berbatas)
 function tickerStop() { clearInterval(tkTimer); tkTimer = null; tkId = null; document.querySelectorAll('.s-ticker').forEach(t => { t.innerHTML = ''; }); }
 async function tickerMulai(it, id) {
   tickerStop(); tkId = id;
-  const r = await sb.from('tof_yt_komentar').select('nama,komentar').eq('video_id', id).order('dibuat', { ascending: false }).limit(15);
-  const d = (r.data || []).slice().reverse();
+  const rows = await ambilKomentarSrott(id, false);
+  const d = rows.slice(0, 12).reverse();
   if (tkId !== id || !d.length) return;
   const box = it.querySelector('.s-ticker'); let i = 0;
   const tambah = () => {
@@ -628,7 +789,7 @@ async function tickerMulai(it, id) {
 }
 function bukaSheet(id) {
   $('srott').classList.add('kom'); $('s-sheet').classList.add('on');
-  komentar($('s-sheet-box'), id);
+  komentar($('s-sheet-box'), id, true);
 }
 function tutupSheet() {
   $('srott').classList.remove('kom'); $('s-sheet').classList.remove('on'); $('s-sheet-box').innerHTML = '';
@@ -638,7 +799,8 @@ $('s-sheet-x').onclick = tutupSheet;
 $('s-back').onclick = () => closeSrott(false);
 $('s-feed').addEventListener('click', e => {
   if (e.target.closest('.s-tap')) {
-    const it = e.target.closest('.s-item'), f = it.querySelector('iframe'); if (!f) return;
+    const it = e.target.closest('.s-item'), f = it.querySelector('iframe');
+    if (!f) { pasangIframeSrott(it, true); return; }
     const jeda = it.classList.toggle('jeda'); ytCmd(f, jeda ? 'pauseVideo' : 'playVideo');
   }
 });
@@ -676,6 +838,7 @@ document.addEventListener('change', async e => {
   const r = await vault('tube_set_pilar', { video_id: v.id, pilar: sel.value });
   if (!r.ok) { toast(PESAN[r.error] || r.error || 'Gagal mengubah pilar.'); return; }
   v.pilar = r.pilar; toast('Pilar video diperbarui.');
+  hapusSessionCache('tof_tube_data_v1');
   if (!$('v-watch').hidden) showWatch(v.id); else render();
 });
 document.addEventListener('keydown', e => {
@@ -707,6 +870,15 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 window.addEventListener('popstate', route);
+if (navigator.connection && navigator.connection.addEventListener) {
+  navigator.connection.addEventListener('change', () => {
+    syncModeBadge();
+    if (!$('srott').hidden && sAktif) {
+      const items = [...$('s-feed').querySelectorAll('.s-item')];
+      jagaJendelaSrott(items, items.indexOf(sAktif));
+    }
+  });
+}
 
 // ── Modal tambah ──
 document.querySelectorAll('[data-pilar]').forEach(s => { s.innerHTML = pilarOpts(null); });
@@ -740,17 +912,23 @@ $('m-submit').onclick = async () => {
       toast('Channel "' + r.channel_title + '" terhubung (' + r.synced_count + ' video).');
     }
     $('modal').classList.remove('on');
-    await muat(); route();
+    hapusSessionCache('tof_tube_data_v1');
+    await muat(true); route();
   } catch (e) { msg.textContent = 'Terjadi kesalahan jaringan.'; }
   finally { btn.disabled = false; }
 };
 
 // ── Mulai ──
 (async function mulai() {
-  await muat(); route();
+  syncModeBadge();
+  await muat(false); route();
   if (canAdd) {
     const r = await fn('refresh_feeds', { owner_wallet: wallet });
-    if (r.ok && r.new_videos > 0) { await muat(); if ($('srott').hidden && $('v-watch').hidden) render(); }
+    if (r.ok && r.new_videos > 0) {
+      hapusSessionCache('tof_tube_data_v1');
+      await muat(true);
+      if ($('srott').hidden && $('v-watch').hidden) render();
+    }
   }
 })();
 </script>
