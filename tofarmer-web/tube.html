@@ -178,6 +178,14 @@ a{color:inherit}
 .mfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);transform:translateX(-50%);z-index:120;background:rgba(34,197,94,.96);color:#04210f;padding:8px 16px;border-radius:999px;font-size:.78rem;font-weight:700;max-width:88vw;text-align:center}
 
+/* mesin pemutar cepat: dua pemutar bergantian di belakang daftar */
+#s-players{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.s-feed{position:relative;z-index:1}
+.sp{position:absolute;overflow:hidden;opacity:0}
+.sp.on{opacity:1}
+.sp iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.s-item.live{background:transparent}
+.s-item.live .s-stage{background:transparent !important}
 /* moderasi, kelola, muat bertahap */
 .modbtn{position:absolute;top:8px;right:8px;z-index:4;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(6,12,8,.72);color:#fff;font-size:.8rem;display:flex;align-items:center;justify-content:center}
 .modbtn:hover{background:#b91c1c;border-color:#fca5a5}
@@ -221,6 +229,7 @@ a{color:inherit}
 
 <!-- SROTT: video pendek layar penuh -->
 <div id="srott" hidden>
+  <div id="s-players"></div>
   <div class="s-top">
     <button id="s-back" type="button">← Kembali</button>
     <b>🌀 Srott</b>
@@ -821,6 +830,163 @@ window.addEventListener('message', ev => {
   }
 });
 
+// ── Mesin pemutar CEPAT: dua pemutar YouTube bergantian ──
+// Satu memutar video yang sedang dilihat; satunya diam-diam menyiapkan video berikutnya (bisu, beberapa detik awal),
+// sehingga saat digulir tinggal ditukar. Matikan dengan membuka tube.html?mesin=lama (kembali: ?mesin=cepat).
+const CEPAT = { slots: [], aktif: null, cbApi: [], tok: 0, gagal: false, dipakai: false };
+function cepatOn() {
+  try {
+    const q = new URLSearchParams(location.search).get('mesin');
+    if (q === 'lama') localStorage.setItem('tube_mesin', 'lama');
+    if (q === 'cepat') localStorage.removeItem('tube_mesin');
+    return localStorage.getItem('tube_mesin') !== 'lama';
+  } catch (e) { return true; }
+}
+function muatApiYT(cb) {
+  if (window.YT && YT.Player) { cb(); return; }
+  CEPAT.cbApi.push(cb);
+  if (document.getElementById('yt-api')) return;
+  const sc = document.createElement('script'); sc.id = 'yt-api'; sc.src = 'https://www.youtube.com/iframe_api';
+  sc.onerror = () => cepatGagal();
+  document.head.appendChild(sc);
+  const prev = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = () => { if (prev) prev(); CEPAT.cbApi.splice(0).forEach(f => f()); };
+  setTimeout(() => { if (!(window.YT && YT.Player)) cepatGagal(); }, 7000);
+}
+function cepatGagal() {                              // pustaka YouTube tidak termuat: pakai mesin biasa
+  if (CEPAT.gagal) return;
+  CEPAT.gagal = true; CEPAT.dipakai = false; CEPAT.cbApi = [];
+  if (sAktif && sItems.length && sIdx >= 0 && !$('srott').hidden) jagaJendelaSrott(sItems, sIdx);
+}
+function buatSlot() {
+  if (CEPAT.slots.length) return;
+  const LEB = profilSinyal().hemat ? 270 : 360, TIN = Math.round(LEB * 16 / 9);
+  for (let i = 0; i < 2; i++) {
+    const wrap = document.createElement('div'); wrap.className = 'sp'; wrap.innerHTML = '<div id="sp-in' + i + '"></div>';
+    $('s-players').appendChild(wrap);
+    const slot = { i, wrap, yt: null, ready: false, vid: null, siap: false, peran: null, antre: [], tSiap: null };
+    slot.jalan = f => { if (slot.ready) f(); else slot.antre.push(f); };
+    slot.yt = new YT.Player('sp-in' + i, {
+      width: LEB, height: TIN,
+      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, disablekb: 1, iv_load_policy: 3, origin: location.origin },
+      events: {
+        onReady: () => {
+          slot.ready = true;
+          try { const fr = slot.yt.getIframe(); fr.dataset.w = String(LEB); fr.dataset.h = String(TIN); } catch (e) {}
+          slot.antre.splice(0).forEach(f => f());
+          posisikanSlot();
+        },
+        onStateChange: e => cepatState(slot, e.data),
+        onError: e => cepatGalat(slot, e.data)
+      }
+    });
+    CEPAT.slots.push(slot);
+  }
+}
+function posisikanSlot() {                            // pemutar mengikuti letak "panggung" video yang aktif
+  if (!CEPAT.slots.length || !sAktif) return;
+  const st = sAktif.querySelector('.s-stage'); if (!st) return;
+  const r = st.getBoundingClientRect(), R = $('srott').getBoundingClientRect();
+  CEPAT.slots.forEach(slot => {
+    const w = slot.wrap.style;
+    w.left = (r.left - R.left) + 'px'; w.top = (r.top - R.top) + 'px'; w.width = r.width + 'px'; w.height = r.height + 'px';
+    let fr = null; try { fr = slot.yt.getIframe && slot.yt.getIframe(); } catch (e) {}
+    if (fr) skalakan(fr, { clientHeight: r.height, clientWidth: r.width });
+  });
+}
+function cepatState(slot, st) {                       // 1 = berputar, 2 = jeda, 3 = memuat, 0 = selesai
+  if (slot.peran === 'siap' && st === 1) {            // video berikutnya sudah mulai: tahan ±1 detik lalu jeda di awal
+    clearTimeout(slot.tSiap);
+    slot.tSiap = setTimeout(() => {
+      if (slot.peran === 'siap') { try { slot.yt.pauseVideo(); slot.yt.seekTo(0, true); } catch (e) {} slot.siap = true; }
+    }, 1000);
+    return;
+  }
+  if (slot.peran !== 'aktif' || !sAktif) return;
+  const it = sAktif, lab = it.querySelector('[data-status]');
+  if (st === 1) {
+    it.classList.add('live'); if (lab) lab.hidden = true; posisikanSlot();
+    if (!bisu) { try { slot.yt.unMute(); } catch (e) {} }
+  } else if (st === 3 && lab && !it.classList.contains('jeda') && !it.classList.contains('live')) {
+    lab.hidden = false; lab.textContent = 'Memuat video…';
+  } else if (st === 0) { try { slot.yt.seekTo(0, true); slot.yt.playVideo(); } catch (e) {} }   // ulang terus
+}
+function cepatGalat(slot) {
+  if (slot.peran === 'aktif' && sAktif) { const v = getV(sAktif.dataset.id); if (v) tidakTersedia(v, 'srott'); }
+  else if (slot.peran === 'siap') { slot.vid = null; slot.siap = false; }       // yang disiapkan gagal: nanti dimuat langsung
+}
+function cepatTampil(items, idx) {
+  const tok = ++CEPAT.tok;
+  muatApiYT(() => {
+    if (tok !== CEPAT.tok || !CEPAT.dipakai) return;
+    buatSlot();
+    cepatJalankan(items, idx);
+  });
+}
+function cepatJalankan(items, idx) {
+  const it = items[idx], v = it && getV(it.dataset.id); if (!v) return;
+  posisikanSlot();
+  let slot = CEPAT.slots.find(s => s.vid === v.video_id);
+  if (slot && slot.peran === 'aktif' && it.classList.contains('live')) return;   // sudah berputar
+  CEPAT.slots.forEach(s => { if (s !== slot) s.wrap.classList.remove('on'); });
+  if (!slot) slot = CEPAT.slots.find(s => s.peran !== 'aktif') || CEPAT.slots[0];
+  const lain = CEPAT.slots.find(s => s !== slot);
+  if (lain.peran === 'aktif') { lain.peran = null; lain.jalan(() => { try { lain.yt.mute(); lain.yt.pauseVideo(); } catch (e) {} }); }
+  slot.peran = 'aktif'; CEPAT.aktif = slot;
+  clearTimeout(slot.tSiap);
+  slot.wrap.classList.add('on');
+  slot.jalan(() => {
+    try {
+      if (slot.vid === v.video_id && slot.siap) {            // sudah disiapkan: tinggal putar, terasa instan
+        it.classList.add('live'); posisikanSlot();
+        slot.yt.seekTo(0, true); bisu ? slot.yt.mute() : slot.yt.unMute(); slot.yt.playVideo();
+        slot.siap = false;
+      } else {                                               // belum disiapkan: muat sekarang (gambar mini tampil sampai berputar)
+        slot.vid = v.video_id; slot.siap = false;
+        it.classList.remove('live');
+        const lab = it.querySelector('[data-status]'); if (lab) { lab.hidden = false; lab.textContent = 'Memuat video…'; }
+        bisu ? slot.yt.mute() : slot.yt.unMute();
+        slot.yt.loadVideoById(v.video_id);
+      }
+    } catch (e) {}
+  });
+  // siapkan video berikutnya di pemutar satunya (dilewati pada mode hemat)
+  const nx = items[idx + 1] && getV(items[idx + 1].dataset.id);
+  if (nx && !profilSinyal().hemat) {
+    lain.peran = 'siap';
+    if (lain.vid === nx.video_id) { if (lain.siap) lain.jalan(() => { try { lain.yt.mute(); lain.yt.pauseVideo(); } catch (e) {} }); }
+    else { lain.siap = false; lain.vid = nx.video_id; clearTimeout(lain.tSiap); lain.jalan(() => { try { lain.yt.mute(); lain.yt.loadVideoById(nx.video_id); } catch (e) {} }); }
+  } else { lain.peran = null; }
+}
+function cepatJeda() {                                 // dipanggil begitu gulir dimulai: video lama langsung diam
+  const s = CEPAT.aktif; if (!s) return;
+  s.jalan(() => { try { s.yt.mute(); s.yt.pauseVideo(); } catch (e) {} });
+  if (sAktif) sAktif.classList.remove('live');
+  s.siap = true; s.peran = null;
+}
+function cepatPutarLagi() {
+  const s = CEPAT.aktif; if (!s || !sAktif) return;
+  s.peran = 'aktif';
+  s.jalan(() => { try { bisu ? s.yt.mute() : s.yt.unMute(); s.yt.playVideo(); } catch (e) {} });
+  sAktif.classList.remove('jeda'); sAktif.classList.add('live');
+}
+function cepatKetuk(it) {
+  const s = CEPAT.aktif; if (!s || !s.ready) return;
+  const lab = it.querySelector('[data-status]');
+  let st = -1; try { st = s.yt.getPlayerState(); } catch (e) {}
+  if (st !== 1 && !it.classList.contains('jeda')) {    // belum berputar (autoplay ditahan): ketuk = putar + bunyi
+    try { bisu ? s.yt.mute() : s.yt.unMute(); s.yt.playVideo(); } catch (e) {}
+    if (lab) lab.hidden = true; return;
+  }
+  const jeda = it.classList.toggle('jeda');
+  try { jeda ? s.yt.pauseVideo() : s.yt.playVideo(); } catch (e) {}
+}
+function cepatBersih() {
+  CEPAT.tok++;
+  CEPAT.slots.forEach(s => { clearTimeout(s.tSiap); try { s.yt.destroy(); } catch (e) {} try { s.wrap.remove(); } catch (e) {} });
+  CEPAT.slots = []; CEPAT.aktif = null;
+}
+
 function skalakan(f, st) {                          // pemutar kecil diperbesar dengan CSS sampai memenuhi layar
   if (!f || !st) return;
   const W = Number(f.dataset.w) || 360, H = Number(f.dataset.h) || 640;
@@ -829,19 +995,22 @@ function skalakan(f, st) {                          // pemutar kecil diperbesar 
   f.style.transform = 'translate(' + kiri + 'px,0) scale(' + k + ')';
 }
 function skalakanAktif() {
+  if (CEPAT.dipakai) { posisikanSlot(); return; }
   const f = sAktif && sAktif.querySelector('iframe');
   if (f) skalakan(f, sAktif.querySelector('.s-stage'));
 }
 window.addEventListener('resize', skalakanAktif);
 
 function putarSrott(it, dariAwal) {
+  if (CEPAT.dipakai) { cepatPutarLagi(); return; }
   const f = it.querySelector('iframe'); if (!f) return;
   if (dariAwal) ytCmd(f, 'seekTo', [0, true]);
   ytCmd(f, bisu ? 'mute' : 'unMute');
   ytCmd(f, 'playVideo');
   it.classList.remove('jeda');
 }
-function hentikanSrott(it) {                       // diam seketika: bisu + jeda (tidak menunggu apa pun)
+function hentikanSrott(it) {
+  if (CEPAT.dipakai) { cepatJeda(); return; }                       // diam seketika: bisu + jeda (tidak menunggu apa pun)
   const f = it && it.querySelector('iframe'); if (!f) return;
   ytCmd(f, 'mute'); ytCmd(f, 'pauseVideo');
 }
@@ -876,6 +1045,7 @@ function lepasIframeSrott(it) {
   it.classList.remove('jeda');
 }
 function jagaJendelaSrott(items, aktifIdx) {
+  if (CEPAT.dipakai) { cepatTampil(items, aktifIdx); return; }
   const radius = 0;   // hanya video yang sedang dilihat yang dimuat (paling ringan); tetangga cukup gambar mini
   items.forEach((it, i) => {
     const jarak = Math.abs(i - aktifIdx);
@@ -906,6 +1076,7 @@ function tambahSrott() {
 }
 function openSrott(list, id, dariRute) {
   syncModeBadge();
+  CEPAT.dipakai = cepatOn() && !CEPAT.gagal;
   const sumber = (list && list.length ? list : allVideos.filter(v => v.is_short));
   sList = sumber.slice(0, profilSinyal().hemat ? 40 : 120);
   if (!sList.length) { toast('Belum ada srott.'); return; }
@@ -937,12 +1108,18 @@ function sMulai(it, idx, items) {
   clearTimeout(sTunggu);
   sTunggu = setTimeout(() => {
     const f = it.querySelector('iframe'), lab = it.querySelector('[data-status]');
+    if (CEPAT.dipakai) {
+      const sl = CEPAT.aktif; let stt = -1; try { stt = sl && sl.ready ? sl.yt.getPlayerState() : -1; } catch (e) {}
+      if (sAktif === it && !it.classList.contains('jeda') && stt !== 1 && lab) { lab.hidden = false; lab.textContent = 'Ketuk layar untuk memutar'; }
+      return;
+    }
     if (sAktif !== it || !f || it.classList.contains('jeda')) return;
     if (stateYT.get(f.contentWindow) !== 1 && lab) { lab.hidden = false; lab.textContent = 'Ketuk layar untuk memutar'; }
   }, 3200);
 }
 function closeSrott(silent) {
   clearTimeout(sTimer); clearTimeout(sTunggu);
+  cepatBersih();
   const feedx = $('s-feed'); feedx.onscroll = null;
   feedx.querySelectorAll('iframe').forEach(f => { try { f.src = 'about:blank'; } catch (e) {} f.remove(); });   // matikan semua suara
   sItems = []; sIdx = -1;
@@ -985,6 +1162,7 @@ $('s-back').onclick = () => closeSrott(false);
 $('s-feed').addEventListener('click', e => {
   if (!e.target.closest('.s-tap')) return;
   const it = e.target.closest('.s-item'), f = it.querySelector('iframe');
+  if (CEPAT.dipakai) { cepatKetuk(it); return; }
   if (!f) { pasangIframeSrott(it, true); return; }
   const lab = it.querySelector('[data-status]');
   if (stateYT.get(f.contentWindow) !== 1 && !it.classList.contains('jeda')) {   // belum berputar (autoplay ditahan): ketuk = putar + bunyi
@@ -1017,6 +1195,7 @@ document.addEventListener('click', e => {
     try { localStorage.setItem('tube_bisu', bisu ? '1' : '0'); } catch (e) {}
     document.querySelectorAll('[data-mute]').forEach(b => { b.textContent = bisu ? '🔇' : '🔊'; });
     const f = sAktif && sAktif.querySelector('iframe'); if (f) ytCmd(f, bisu ? 'mute' : 'unMute');
+    if (CEPAT.dipakai && CEPAT.aktif) { const sl = CEPAT.aktif; sl.jalan(() => { try { bisu ? sl.yt.mute() : sl.yt.unMute(); } catch (e) {} }); }
     return;
   }
   const c = t.closest('[data-c]');
