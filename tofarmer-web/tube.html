@@ -1072,6 +1072,36 @@ function tanganiGalat(sumber) {
   if (wf && wf.contentWindow === sumber) { const m = location.hash.match(/^#v=([\w-]+)/); const v = m && getV(m[1]); if (v) tidakTersedia(v, 'watch'); }
 }
 
+// Gambar mini 404 = video sudah dihapus / dibuat privat di YouTube: dicek ke server, bila benar langsung dibuang dari Tube
+const thumbDilapor = new Set();
+let thumbAntre = [], thumbTimer = null;
+document.addEventListener('error', e => {
+  const im = e.target;
+  if (!im || im.tagName !== 'IMG') return;
+  const m = /i\.ytimg\.com\/vi\/([\w-]{11})\//.exec(im.currentSrc || im.src || '');
+  if (!m || thumbDilapor.has(m[1]) || thumbDilapor.size >= 12) return;
+  thumbDilapor.add(m[1]);
+  thumbAntre.push(m[1]);
+  clearTimeout(thumbTimer);
+  thumbTimer = setTimeout(prosesThumbHilang, 1200);
+}, true);
+async function prosesThumbHilang() {
+  const ids = thumbAntre.splice(0);
+  let n = 0;
+  for (const yid of ids) {
+    for (const v of allVideos.filter(x => x.video_id === yid)) {
+      const r = await fn('lapor_tidak_tersedia', { id: v.id });
+      if (r && r.ok && r.dihapus) {
+        n++;
+        allVideos = allVideos.filter(x => x.id !== v.id);
+        mixOrder = mixOrder.filter(x => x.id !== v.id);
+        document.querySelectorAll('[data-v="' + v.id + '"],[data-s="' + v.id + '"]').forEach(el => el.remove());
+      }
+    }
+  }
+  if (n) { hapusSessionCache('tof_tube_data_v1'); toast(n + ' video yang sudah dihapus di YouTube dibersihkan dari Tube.'); }
+}
+
 // ── Moderasi, hapus, putus channel (pemilik atau kurator utama) ──
 let modId = null;
 async function sesudahModerasi() {
