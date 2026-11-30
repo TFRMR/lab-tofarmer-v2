@@ -6,6 +6,9 @@
 <title>ToFarmer Tube — Kurasi Video Ekosistem ToFarmer</title>
 <meta name="description" content="Video pilihan yang berhubungan dengan ToFarmer, dikelompokkan per pilar, lengkap dengan srott (video pendek), komentar, sruput, dan cangkul.">
 <meta name="theme-color" content="#060c08">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="preconnect" href="https://www.google.com">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='7' fill='%230d1e14' stroke='%2322c55e' stroke-width='2.5'/%3E%3Cpolygon points='12,10 23,16 12,22' fill='%23fde047'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -127,7 +130,7 @@ a{color:inherit}
 .s-feed::-webkit-scrollbar{display:none}
 .s-item{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden}
 .s-stage{position:absolute;inset:0;display:flex;justify-content:center;background:#000 center/contain no-repeat}
-.s-stage iframe{height:100%;aspect-ratio:9/16;max-width:100%;border:0}
+.s-stage iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
 .s-status{position:absolute;top:calc(env(safe-area-inset-top,0px) + 52px);left:50%;transform:translateX(-50%);z-index:2;padding:4px 12px;border-radius:999px;background:rgba(6,12,8,.72);border:1px solid rgba(255,255,255,.12);color:var(--gm);font-size:.7rem;font-weight:600;pointer-events:none}
 .s-tap{position:absolute;inset:0;z-index:2}
 .s-item.jeda .s-tap::after{content:"▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#fff}
@@ -597,9 +600,21 @@ function tabCari() {
   return (gv().length || gs().length) ? h : '<div class="kosong">Tidak ada hasil untuk “' + esc(q) + '”.</div>';
 }
 // ── Kelola: putus channel, deteksi ulang Srott, daftar blokir (kurator utama) ──
+let klSemua = false;
+function daftarMilikHtml() {
+  const milik = allVideos.filter(v => v.owner_wallet === wallet);
+  if (!milik.length) return '';
+  const tampil = klSemua ? milik : milik.slice(0, 20);
+  return '<div class="kl-sec"><h2 class="sec">Video &amp; Srott yang saya tambahkan (' + milik.length + ')</h2>' + tampil.map(v =>
+    '<div class="kl-row"><img src="' + THUMB(v.video_id) + '" alt="" style="width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:8px"><div class="kt"><b>' + esc(v.title) + '</b><small>' +
+    (v.is_short ? 'Srott' : 'Video') + ' · ' + (v.source_type === 'manual_link' ? 'link manual' : 'dari channel') + ' · ' + waktu(v.published_at) + '</small></div>' +
+    '<button class="btn bahaya" type="button" data-mod="' + v.id + '">🗑 Hapus</button></div>').join('') +
+    (!klSemua && milik.length > 20 ? '<button class="btn" type="button" style="margin-top:12px" data-klsemua>Tampilkan semua</button>' : '') + '</div>';
+}
 function tabKelola() {
   return '<div class="kl-sec"><h2 class="sec">Channel terhubung' + (adminTube ? ' (semua kurator)' : '') + '</h2><div id="kl-channels">Memuat…</div>' +
-    '<button class="btn" type="button" style="margin-top:14px" data-deteksi>🔄 Deteksi ulang Srott</button></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" type="button" data-deteksi>🔄 Deteksi ulang Srott</button>' +
+    '<button class="btn" type="button" data-bersihkan>🧹 Bersihkan video yang sudah dihapus di YouTube</button></div></div>' + daftarMilikHtml() +
     (adminTube ? '<div class="kl-sec"><h2 class="sec">🛡 Daftar blokir (kurator utama)</h2><div id="kl-blokir">Memuat…</div></div>' : '');
 }
 async function isiKelola() {
@@ -750,7 +765,7 @@ function showWatch(id) {
   const lain = allVideos.filter(x => x.id !== v.id && !x.is_short);
   const next = lain.filter(x => v.pilar && x.pilar === v.pilar).concat(lain.filter(x => !(v.pilar && x.pilar === v.pilar))).slice(0, 14);
   $('v-watch').innerHTML = '<div class="wlay"><div class="wmain">' +
-    '<div class="player"><iframe src="https://www.youtube.com/embed/' + encodeURIComponent(v.video_id) + '?autoplay=1&rel=0" title="' + esc(v.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
+    '<div class="player"><iframe src="https://www.youtube.com/embed/' + encodeURIComponent(v.video_id) + '?autoplay=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '" title="' + esc(v.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
     '<h1>' + esc(v.title) + '</h1>' +
     '<div class="wrow"><div class="who" data-c="' + esc(ownerKey(v)) + '" style="cursor:pointer">' + av(v.owner_username, 42) + '<div><b>' + esc(v.owner_username) + '</b><small>' + esc(v.author_name || 'YouTube') + ' · ' + waktu(v.published_at) + ' · 👁 ' + num(v.tonton_count) + '</small></div></div>' +
     rxBtn(v, 'sruput', '☕') + rxBtn(v, 'cangkul', '⛏️') +
@@ -762,6 +777,8 @@ function showWatch(id) {
     '<h3 class="kom-h">💬 Komentar (<span data-kc="' + v.id + '">' + num(v.jumlah_komentar) + '</span>)</h3><div id="w-kom"></div></div>' +
     '<aside class="wnext"><h3>Tonton berikutnya</h3>' + next.map(x => '<div class="nx" data-v="' + x.id + '"><img loading="lazy" src="' + THUMB(x.video_id, true) + '" alt=""><div><h4>' + esc(x.title) + '</h4><p>' + esc(x.owner_username) + '</p><p>👁 ' + num(x.tonton_count) + '</p></div></div>').join('') + '</aside></div>';
   komentar($('w-kom'), v.id, false);
+  const wf = $('v-watch').querySelector('.player iframe');
+  if (wf) wf.onload = () => { try { wf.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) {} };
   window.scrollTo({ top: 0 });
 }
 function showChannel() {
@@ -790,6 +807,7 @@ window.addEventListener('message', ev => {
   if (typeof ev.data !== 'string' || String(ev.origin).indexOf('youtube.com') < 0) return;
   let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
   if (!d) return;
+  if (d.event === 'onError') { tanganiGalat(ev.source); return; }
   let st = null;
   if (d.event === 'onStateChange') st = d.info;
   else if (d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number') st = d.info.playerState;
@@ -802,6 +820,19 @@ window.addEventListener('message', ev => {
     else if (st === 3 && lab && !sAktif.classList.contains('jeda')) { lab.hidden = false; lab.textContent = 'Memuat video…'; }
   }
 });
+
+function skalakan(f, st) {                          // pemutar kecil diperbesar dengan CSS sampai memenuhi layar
+  if (!f || !st) return;
+  const W = Number(f.dataset.w) || 360, H = Number(f.dataset.h) || 640;
+  const k = (st.clientHeight || window.innerHeight) / H;
+  const kiri = Math.max(0, ((st.clientWidth || window.innerWidth) - W * k) / 2);
+  f.style.transform = 'translate(' + kiri + 'px,0) scale(' + k + ')';
+}
+function skalakanAktif() {
+  const f = sAktif && sAktif.querySelector('iframe');
+  if (f) skalakan(f, sAktif.querySelector('.s-stage'));
+}
+window.addEventListener('resize', skalakanAktif);
 
 function putarSrott(it, dariAwal) {
   const f = it.querySelector('iframe'); if (!f) return;
@@ -824,11 +855,13 @@ function pasangIframeSrott(it, putarOtomatis) {
   }
   if (putarOtomatis && stLabel) { stLabel.hidden = false; stLabel.textContent = 'Memuat video…'; }
   const id = encodeURIComponent(v.video_id);
+  const LEB = profilSinyal().hemat ? 270 : 360, TIN = Math.round(LEB * 16 / 9);   // pemutar kecil = YouTube otomatis memilih kualitas lebih hemat
   const mute = (putarOtomatis && !bisu) ? '0' : '1';   // video aktif langsung bersuara; yang disiapkan di belakang selalu bisu
-  st.innerHTML = '<iframe src="https://www.youtube.com/embed/' + id + '?autoplay=' + (putarOtomatis ? '1' : '0') + '&mute=' + mute +
+  st.innerHTML = '<iframe width="' + LEB + '" height="' + TIN + '" src="https://www.youtube.com/embed/' + id + '?autoplay=' + (putarOtomatis ? '1' : '0') + '&mute=' + mute +
     '&loop=1&playlist=' + id + '&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin) +
     '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   const f = st.querySelector('iframe');
+  f.dataset.w = String(LEB); f.dataset.h = String(TIN); skalakan(f, st);
   f.onload = () => {
     try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) {}
     if (sAktif === it) putarSrott(it, false); else { hentikanSrott(it); if (stLabel) stLabel.hidden = true; }
@@ -843,7 +876,7 @@ function lepasIframeSrott(it) {
   it.classList.remove('jeda');
 }
 function jagaJendelaSrott(items, aktifIdx) {
-  const radius = profilSinyal().hemat ? 0 : 1;
+  const radius = 0;   // hanya video yang sedang dilihat yang dimuat (paling ringan); tetangga cukup gambar mini
   items.forEach((it, i) => {
     const jarak = Math.abs(i - aktifIdx);
     if (i === aktifIdx) pasangIframeSrott(it, true);
@@ -938,10 +971,12 @@ async function tickerMulai(it, id) {
   tambah(); tkTimer = setInterval(tambah, 2400);
 }
 function bukaSheet(id) {
+  setTimeout(skalakanAktif, 80);
   $('srott').classList.add('kom'); $('s-sheet').classList.add('on');
   komentar($('s-sheet-box'), id, true);
 }
 function tutupSheet() {
+  setTimeout(skalakanAktif, 80);
   $('srott').classList.remove('kom'); $('s-sheet').classList.remove('on'); $('s-sheet-box').innerHTML = '';
   if (sAktif) tickerMulai(sAktif, sAktif.dataset.id);
 }
@@ -971,6 +1006,8 @@ document.addEventListener('click', e => {
   const pu = t.closest('[data-putus]'); if (pu) { putusChannel(pu); return; }
   const bb = t.closest('[data-bukablokir]'); if (bb) { bukaBlokir(bb.dataset.bukablokir); return; }
   const dt = t.closest('[data-deteksi]'); if (dt) { deteksiUlang(dt); return; }
+  const bs = t.closest('[data-bersihkan]'); if (bs) { bersihkanSaya(bs); return; }
+  if (t.closest('[data-klsemua]')) { klSemua = true; render(); return; }
   const bk = t.closest('[data-blokirk]'); if (bk) { blokirKurator(bk.dataset.blokirk); return; }
   const rx = t.closest('[data-rx]'); if (rx) { reaksi(rx.dataset.id, rx.dataset.rx); return; }
   const sh = t.closest('[data-share]'); if (sh) { bagikan(sh.dataset.share, sh.dataset.h || 'v'); return; }
@@ -1015,6 +1052,25 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); $('s-feed').scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * window.innerHeight, behavior: 'smooth' });
   }
 });
+
+// ── Video yang sudah dihapus di YouTube otomatis dibuang dari Tube ──
+async function tidakTersedia(v, dari) {
+  toast('Video ini tidak bisa diputar. Memeriksa ke YouTube…');
+  const r = await fn('lapor_tidak_tersedia', { id: v.id });
+  if (!(r && r.ok && r.dihapus)) { toast('Video belum bisa diputar. Coba lagi nanti.'); return; }
+  toast('Video sudah dihapus di YouTube, ikut dihapus dari Tube.');
+  hapusSessionCache('tof_tube_data_v1');
+  allVideos = allVideos.filter(x => x.id !== v.id);
+  mixOrder = mixOrder.filter(x => x.id !== v.id);
+  if (dari === 'watch') { history.pushState(null, '', location.pathname + location.search); route(); }
+  else $('s-feed').scrollBy({ top: $('s-feed').clientHeight, behavior: 'smooth' });
+}
+function tanganiGalat(sumber) {
+  const f = sAktif && sAktif.querySelector('iframe');
+  if (f && f.contentWindow === sumber) { const v = getV(sAktif.dataset.id); if (v) tidakTersedia(v, 'srott'); return; }
+  const wf = $('v-watch').hidden ? null : $('v-watch').querySelector('.player iframe');
+  if (wf && wf.contentWindow === sumber) { const m = location.hash.match(/^#v=([\w-]+)/); const v = m && getV(m[1]); if (v) tidakTersedia(v, 'watch'); }
+}
 
 // ── Moderasi, hapus, putus channel (pemilik atau kurator utama) ──
 let modId = null;
@@ -1077,13 +1133,21 @@ async function bukaBlokir(id) {
   if (!r.ok) { toast(PESAN[r.error] || r.error || 'Gagal.'); return; }
   toast('Blokir dibuka.'); isiKelola();
 }
+async function bersihkanSaya(b) {
+  b.disabled = true; const teksAwal = b.textContent; b.textContent = 'Memeriksa ke YouTube…';
+  const r = await fn('bersihkan', { owner_wallet: wallet });
+  b.disabled = false; b.textContent = teksAwal;
+  if (!r.ok) { toast(r.error || 'Gagal.'); return; }
+  toast(r.dihapus + ' video dihapus karena sudah tidak ada di YouTube (dari ' + r.dicek + ' yang dicek).');
+  if (r.dihapus) { hapusSessionCache('tof_tube_data_v1'); await muat(true); render(); }
+}
 async function deteksiUlang(b) {
   b.disabled = true; b.textContent = 'Memeriksa ke YouTube…';
   const r = await fn('deteksi_ulang', { owner_wallet: wallet });
   b.disabled = false; b.textContent = '🔄 Deteksi ulang Srott';
   if (!r.ok) { toast(r.error || 'Gagal.'); return; }
-  toast(r.jadi_srott + ' video dikenali sebagai Srott (dari ' + r.dicek + ' yang dicek).');
-  if (r.jadi_srott) { hapusSessionCache('tof_tube_data_v1'); await muat(true); render(); }
+  toast(r.jadi_srott + ' video dikenali sebagai Srott, ' + (r.dihapus || 0) + ' dihapus karena sudah hilang di YouTube (dari ' + r.dicek + ' yang dicek)' + (r.tidak_pasti ? '; ' + r.tidak_pasti + ' belum bisa dipastikan.' : '.'));
+  if (r.jadi_srott || r.dihapus) { hapusSessionCache('tof_tube_data_v1'); await muat(true); render(); }
 }
 
 // ── Pencarian, merek, rute ──
@@ -1168,6 +1232,24 @@ $('m-submit').onclick = async () => {
       if ($('srott').hidden && $('v-watch').hidden) render();
     }
   }
+  // Penyapuan ringan (paling sering sekali per 30 menit): video yang sudah dihapus di YouTube ikut hilang dari Tube
+  try {
+    const kS = 'tube_sapu_t';
+    if (Date.now() - Number(localStorage.getItem(kS) || 0) > 30 * 60 * 1000) {
+      localStorage.setItem(kS, String(Date.now()));
+      fn('sapu_tidak_tersedia').then(async r => {
+        if (r && r.ok && r.dihapus) { hapusSessionCache('tof_tube_data_v1'); await muat(true); if ($('srott').hidden && $('v-watch').hidden) render(); }
+      });
+    }
+    if (canAdd && !localStorage.getItem('tube_deteksi_v3')) {          // sekali saja: kenali Srott pada video lama
+      fn('deteksi_ulang', { owner_wallet: wallet }).then(async r => {
+        if (r && r.ok) {
+          localStorage.setItem('tube_deteksi_v3', '1');
+          if (r.jadi_srott || r.dihapus) { hapusSessionCache('tof_tube_data_v1'); await muat(true); if ($('srott').hidden && $('v-watch').hidden) render(); }
+        }
+      });
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
