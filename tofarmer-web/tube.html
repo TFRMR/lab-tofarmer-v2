@@ -1483,6 +1483,20 @@ $('m-submit').onclick = async () => {
       if ($('srott').hidden && $('v-watch').hidden) render();
     }
   }
+  // Pengunjung (login atau tidak): picu penyegaran semua channel, paling sering sekali per 5 menit per perangkat
+  try {
+    const kG = 'tube_refresh_global_t';
+    if (Date.now() - Number(localStorage.getItem(kG) || 0) > 5 * 60 * 1000) {
+      localStorage.setItem(kG, String(Date.now()));
+      fn('refresh_feeds').then(async r => {
+        if (r && r.ok && r.new_videos > 0) {
+          hapusSessionCache('tof_tube_data_v1');
+          await muat(true);
+          if ($('srott').hidden && $('v-watch').hidden) render();
+        }
+      });
+    }
+  } catch (e) {}
   // Penyapuan ringan (paling sering sekali per 30 menit): video yang sudah dihapus di YouTube ikut hilang dari Tube
   try {
     const kS = 'tube_sapu_t';
