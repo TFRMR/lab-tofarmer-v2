@@ -1631,6 +1631,11 @@ const TOF_ASSET_ID = 3558306283
 const ALGONODE_URL = "https://mainnet-api.algonode.cloud"
 const WALLET_DIKECUALIKAN_DARI_TOTAL = "R6QSHNSCY4HBQBH4UTSBJOJZTQTHCHW4IDQVXRVKR7EAQ2IDU7MSYCST5I" // tidak ikut dihitung di total aset
 
+// [TAMBAHAN] Cadangan Supabase saat Algonode kena limit
+let algonodeLimitSampai = 0          // timestamp (ms); selama belum lewat, Algonode tidak dipanggil
+let jumlahCadanganDipakai = 0        // berapa wallet yang saldonya diambil dari Supabase pada hitungan ini
+const JEDA_LIMIT_ALGONODE_MS = 60000 // jeda bawaan bila server tidak memberi Retry-After
+
 async function getWalletTofBalance(wallet) {
   try {
     if (!wallet) return 0
@@ -1643,6 +1648,46 @@ async function getWalletTofBalance(wallet) {
   } catch (err) {
     console.log("Wallet fetch gagal:", wallet)
     return 0
+  }
+}
+
+// [TAMBAHAN] Versi yang bisa membedakan "saldo memang 0" dengan "gagal/limit".
+// Bila Algonode gagal atau sedang limit, yang dikembalikan adalah saldo dari Supabase.
+async function getWalletTofBalanceAman(wallet, saldoSupabase) {
+  const cadangan = Number(saldoSupabase) || 0
+  if (!wallet) return 0
+
+  // Masih masa jeda limit -> langsung pakai Supabase, jangan panggil Algonode
+  if (Date.now() < algonodeLimitSampai) {
+    jumlahCadanganDipakai++
+    return cadangan
+  }
+
+  try {
+    const res = await fetch(`${ALGONODE_URL}/v2/accounts/${wallet}`)
+
+    if (res.status === 429) {
+      const detik = Number(res.headers.get("Retry-After"))
+      algonodeLimitSampai = Date.now() + (detik > 0 ? detik * 1000 : JEDA_LIMIT_ALGONODE_MS)
+      console.log("Algonode limit, pakai data Supabase sementara")
+      jumlahCadanganDipakai++
+      return cadangan
+    }
+
+    if (!res.ok) {
+      jumlahCadanganDipakai++
+      return cadangan
+    }
+
+    const account = await res.json()
+    const asset = account.assets?.find(a => Number(a["asset-id"]) === TOF_ASSET_ID)
+    return asset ? Number(asset.amount) / 1000000 : 0
+  } catch (err) {
+    // Gagal jaringan / diblokir (kadang limit tampil sebagai error CORS) -> jeda juga
+    algonodeLimitSampai = Date.now() + JEDA_LIMIT_ALGONODE_MS
+    console.log("Wallet fetch gagal, pakai data Supabase:", wallet)
+    jumlahCadanganDipakai++
+    return cadangan
   }
 }
 
@@ -1664,19 +1709,34 @@ async function loadEconomy() {
     const totalAsset = document.getElementById("totalAsset")
     if (totalAsset) totalAsset.innerText = "Sync..."
 
+    // [TAMBAHAN] Tampilkan dulu total dari Supabase (instan); Algonode mengoreksinya sesudah ini
+    jumlahCadanganDipakai = 0
+    const totalSupabase = profiles.reduce(
+      (sum, u) => sum + (u.id === WALLET_DIKECUALIKAN_DARI_TOTAL ? 0 : (Number(u.saldo_tof) || 0)), 0
+    )
+    if (totalAsset) {
+      totalAsset.innerText = totalSupabase.toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " TOF"
+    }
+
     let total = 0
     const batchSize = 5
     
     // --- TETAP PERTAHANKAN BATCH PROMISE BLOCKCHAIN ALGORAND ---
     for (let i = 0; i < profiles.length; i += batchSize) {
       const batch = profiles.slice(i, i + batchSize)
-      const balances = await Promise.all(batch.map(user => user.id === WALLET_DIKECUALIKAN_DARI_TOTAL ? 0 : getWalletTofBalance(user.id)))
+      // [TAMBAHAN] baris asli diganti agar ada cadangan Supabase:
+      // const balances = await Promise.all(batch.map(user => user.id === WALLET_DIKECUALIKAN_DARI_TOTAL ? 0 : getWalletTofBalance(user.id)))
+      const balances = await Promise.all(batch.map(user => user.id === WALLET_DIKECUALIKAN_DARI_TOTAL ? 0 : getWalletTofBalanceAman(user.id, user.saldo_tof)))
       total += balances.reduce((sum, bal) => sum + bal, 0)
     }
 
     const totalFixed = Number(total) || 0
     if (totalAsset) {
       totalAsset.innerText = totalFixed.toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " TOF"
+      // [TAMBAHAN] Beri tahu (lewat tooltip) bila sebagian angka berasal dari cadangan Supabase
+      totalAsset.title = jumlahCadanganDipakai > 0
+        ? `Sebagian (${jumlahCadanganDipakai} wallet) memakai data cadangan karena Algonode sedang dibatasi`
+        : ""
     }
 
     // Jalankan progres bar fase dan tumpukan avatar stack
