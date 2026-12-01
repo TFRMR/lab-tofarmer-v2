@@ -454,7 +454,7 @@ async function muatLagi() {
     const ada = new Set(allVideos.map(v => v.id));
     const baru = d.filter(v => !ada.has(v.id));
     allVideos = allVideos.concat(baru);
-    mixOrder = mixOrder.concat(seimbang(baru.filter(x => !x.is_short)));
+    mixOrder = mixOrder.concat(seimbangAdil(baru.filter(x => !x.is_short)));
   } finally { sedangMuatLagi = false; }
 }
 function gridBatch(key, get, fn, cls, size, style) {
@@ -494,11 +494,51 @@ function seimbang(a) {
   for (let i = 0; b.some(x => i < x.length); i++) b.forEach(x => { if (i < x.length) r.push(x[i]); });
   return r;
 }
+// ── Acak adil: stabil per sesi, berbobot, bergiliran per pemilik ──
+const SEED_ACAK = (() => {
+  try {
+    let s = sessionStorage.getItem('tof_tube_seed');
+    if (!s) { s = String((Math.random() * 4294967296) >>> 0); sessionStorage.setItem('tof_tube_seed', s); }
+    return Number(s);
+  } catch (e) { return (Math.random() * 4294967296) >>> 0; }
+})();
+// angka acak (0,1) yang pasti sama untuk teks yang sama dalam satu sesi
+function acakStabil(teks) {
+  let h = (2166136261 ^ SEED_ACAK) >>> 0;
+  const s = String(teks);
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return ((h >>> 0) + 0.5) / 4294967296;
+}
+function bobotVideo(v) {
+  const umurHari = Math.max(0, (Date.now() - new Date(v.published_at)) / 864e5);
+  const segar = 1 + 2 * Math.exp(-umurHari / 14);          // baru sampai 3x, meluruh ~2 minggu
+  const sepi = 0.5 + 1 / Math.sqrt(1 + (v.tonton_count || 0)); // jarang ditonton: naik lembut
+  return segar * sepi;
+}
+function seimbangAdil(a) {
+  const g = {};
+  a.forEach(v => (g[ownerKey(v)] = g[ownerKey(v)] || []).push(v));
+  const kunci = Object.keys(g);
+  // urut dalam pemilik: acak berbobot (kunci = u^(1/bobot), terbesar dulu)
+  kunci.forEach(k => {
+    g[k] = g[k]
+      .map(v => ({ v, s: Math.pow(acakStabil('v' + v.id), 1 / bobotVideo(v)) }))
+      .sort((p, q) => q.s - p.s).map(p => p.v);
+  });
+  const r = [];
+  for (let putaran = 0; kunci.some(k => putaran < g[k].length); putaran++) {
+    kunci.slice()
+      .sort((p, q) => acakStabil('o' + putaran + p) - acakStabil('o' + putaran + q)) // pemilik diacak tiap putaran
+      .forEach(k => { if (putaran < g[k].length) r.push(g[k][putaran]); });
+  }
+  return r;
+}
 function terapkanData(videos, profiles) {
   allVideos = videos || [];
   prof = {};
   (profiles || []).forEach(x => { if (x.username) prof[x.username.toLowerCase()] = x; });
-  mixOrder = seimbang(allVideos.filter(x => !x.is_short));
+  mixOrder = seimbangAdil(allVideos.filter(x => !x.is_short));
 }
 async function muat(paksaSegar) {
   const cached = !paksaSegar && bacaSessionCache('tof_tube_data_v1');
@@ -566,18 +606,20 @@ function renderTabs() {
   $('tabs').innerHTML = t.filter(x => (x[0] !== 'saya' && x[0] !== 'kelola') || canAdd).map(x => '<button class="tab' + (tab === x[0] ? ' on' : '') + '" data-tab="' + x[0] + '">' + x[1] + '</button>').join('');
 }
 function tabBeranda() {
-  const l = base(), vids = l.filter(v => !v.is_short), sh = l.filter(v => v.is_short);
+  const l = base(), vids = byPilar(l.filter(v => !v.is_short)), sh = byPilar(l.filter(v => v.is_short));
   let h = '';
   if (sh.length) h += shelf('🌀 Srott', '<div class="row">' + sh.slice(0, 12).map(scard).join('') + '</div>', 'srott');
   if (vids.length) {
-    const rek = () => { const set = new Set(base().filter(v => !v.is_short).map(v => v.id)); return mixOrder.filter(v => set.has(v.id)); };
+    const rek = () => { const set = new Set(byPilar(base().filter(v => !v.is_short)).map(v => v.id)); return mixOrder.filter(v => set.has(v.id)); };
     h += '<h2 class="sec">Rekomendasi</h2>' + gridBatch('rek', rek, vcard, 'grid', BATCH_VID);
   }
+  /* Rak per pilar dinonaktifkan: pilar kini jadi chip kategori di atas beranda
   [1, 2, 3, 4, 5].forEach(n => {
     const a = vids.filter(v => v.pilar === n);
     if (a.length) h += shelf(PILAR[n].i + ' Pilar ' + n + ' · ' + PILAR[n].n, '<div class="row">' + a.slice(0, 8).map(vcard).join('') + '</div>', 'p' + n);
   });
-  return h || kosong();
+  */
+  return chipsHtml() + (h || kosong());
 }
 function tabVideo() {
   const get = () => byPilar(base().filter(v => !v.is_short));
