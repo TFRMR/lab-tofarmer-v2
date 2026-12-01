@@ -1635,6 +1635,8 @@ const WALLET_DIKECUALIKAN_DARI_TOTAL = "R6QSHNSCY4HBQBH4UTSBJOJZTQTHCHW4IDQVXRVK
 let algonodeLimitSampai = 0          // timestamp (ms); selama belum lewat, Algonode tidak dipanggil
 let jumlahCadanganDipakai = 0        // berapa wallet yang saldonya diambil dari Supabase pada hitungan ini
 const JEDA_LIMIT_ALGONODE_MS = 60000 // jeda bawaan bila server tidak memberi Retry-After
+let pakaiSaldoServer = false         // [PILIHAN A] true = saldo sudah disegarkan server (saldo_segarkan), browser tidak memanggil Algonode
+let saldoServerTerakhirMs = 0        // kapan browser ini terakhir meminta server menyegarkan saldo (hindari panggilan berulang)
 
 async function getWalletTofBalance(wallet) {
   try {
@@ -1656,6 +1658,9 @@ async function getWalletTofBalance(wallet) {
 async function getWalletTofBalanceAman(wallet, saldoSupabase) {
   const cadangan = Number(saldoSupabase) || 0
   if (!wallet) return 0
+
+  // [TAMBAHAN] [PILIHAN A] Saldo sudah disegarkan server dari blockchain -> pakai nilai Supabase, tidak memanggil Algonode dari browser
+  if (pakaiSaldoServer) return cadangan
 
   // Masih masa jeda limit -> langsung pakai Supabase, jangan panggil Algonode
   if (Date.now() < algonodeLimitSampai) {
@@ -1718,6 +1723,35 @@ async function loadEconomy() {
       totalAsset.innerText = totalSupabase.toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " TOF"
     }
 
+    // [TAMBAHAN] [PILIHAN A] Minta server (tof-vault: saldo_segarkan) menyegarkan saldo_tof semua anggota dari blockchain.
+    // Server membatasi 1x per 10 menit dan menulis ke Supabase, jadi browser tidak perlu memanggil Algonode satu per satu.
+    // Bila gagal (jaringan / tof-vault belum diperbarui), jalur lama (Algonode + cadangan Supabase) di bawah tetap dipakai.
+    pakaiSaldoServer = false
+    let waktuSegar = null
+    if (Date.now() - saldoServerTerakhirMs < 60000) {
+      pakaiSaldoServer = true // baru saja disegarkan di sesi ini; saldo_tof di Supabase sudah yang terbaru
+    } else {
+      const seg = await callTofVault("saldo_segarkan")
+      if (seg && seg.ok) {
+        waktuSegar = seg.diperbarui_pada || null
+        let siap = true
+        if (seg.disegarkan) {
+          // putaran baru selesai di server: baca ulang saldo_tof lalu perbarui nilai di daftar profiles
+          const { data: segar, error: errSegar } = await supabaseClient.from("profiles").select("id, saldo_tof")
+          if (!errSegar && segar) {
+            const peta = new Map(segar.map(s => [s.id, s.saldo_tof]))
+            profiles.forEach(u => { if (peta.has(u.id)) u.saldo_tof = peta.get(u.id) })
+          } else {
+            siap = false
+          }
+        }
+        if (siap) {
+          pakaiSaldoServer = true
+          saldoServerTerakhirMs = Date.now()
+        }
+      }
+    }
+
     let total = 0
     const batchSize = 5
     
@@ -1734,9 +1768,11 @@ async function loadEconomy() {
     if (totalAsset) {
       totalAsset.innerText = totalFixed.toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " TOF"
       // [TAMBAHAN] Beri tahu (lewat tooltip) bila sebagian angka berasal dari cadangan Supabase
-      totalAsset.title = jumlahCadanganDipakai > 0
-        ? `Sebagian (${jumlahCadanganDipakai} wallet) memakai data cadangan karena Algonode sedang dibatasi`
-        : ""
+      totalAsset.title = pakaiSaldoServer
+        ? "Saldo disegarkan server dari blockchain (maksimal tiap 10 menit)" + (waktuSegar ? " - terakhir " + new Date(waktuSegar).toLocaleString("id-ID") : "")
+        : (jumlahCadanganDipakai > 0
+          ? `Sebagian (${jumlahCadanganDipakai} wallet) memakai data cadangan karena Algonode sedang dibatasi`
+          : "")
     }
 
     // Jalankan progres bar fase dan tumpukan avatar stack
