@@ -6,6 +6,15 @@ function getSupabase() {
 const TOF_ASSET_ID = 3558306283;
 const ALGONODE_INDEXER = "https://mainnet-idx.algonode.cloud/v2";
 
+// Akun admin = cadangan TOF yang disirkulasikan ke komunitas, jangan ikut dihitung
+const AKUN_DIKECUALIKAN_ID = ["R6QSHNSCY4HBQBH4UTSBJOJZTQTHCHW4IDQVXRVKR7EAQ2IDU7MSYCST5I"];
+const AKUN_DIKECUALIKAN_USERNAME = ["admin_tofarmer"];
+function bukanAkunAdmin(u) {
+  const id = String(u.id || "").trim();
+  const username = String(u.username || "").trim().toLowerCase();
+  return !AKUN_DIKECUALIKAN_ID.includes(id) && !AKUN_DIKECUALIKAN_USERNAME.includes(username);
+}
+
 const summaryEl = document.getElementById("summary");
 const feedEl = document.getElementById("feed");
 const statusEl = document.getElementById("status");
@@ -66,7 +75,7 @@ async function getHistoryFromSupabase() {
 async function loadReport() {
   setStatus("⚡ Memuat data dari Supabase...");
   try {
-    const wallets = await getAllWallets();
+    const wallets = (await getAllWallets()).filter(bukanAkunAdmin);
     const history = await getHistoryFromSupabase();
 
     let totalAll = 0;
