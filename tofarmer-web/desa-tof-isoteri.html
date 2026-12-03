@@ -71,7 +71,13 @@
         .crop-value-badge { position: absolute; left: 50%; bottom: 55px; font-size: 9px; font-weight: 800; color: #052e16; background: var(--gold); padding: 1px 5px; border-radius: 6px; white-space: nowrap; pointer-events: none; z-index: 6; box-shadow: 0 2px 4px rgba(0,0,0,0.5); animation: bob 1.6s ease-in-out infinite; }
         @keyframes bob { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-4px); } }
         .crop-warn-badge { position: absolute; left: 50%; transform: translateX(-50%); bottom: 55px; font-size: 12px; pointer-events: none; z-index: 6; }
-        
+        /* 🟢 SISIPAN [KENYANG]: asap di rumah warga yang sedang kenyang (terlihat semua warga) */
+.kenyang-asap { position: absolute; left: 58%; bottom: 52px; width: 20px; height: 40px; pointer-events: none; z-index: 7; }
+.kenyang-asap i { position: absolute; left: 50%; bottom: 0; width: 7px; height: 7px; border-radius: 50%; background: rgba(226,232,240,0.8); opacity: 0; animation: kenyangAsap 2.8s ease-out infinite; }
+.kenyang-asap i:nth-child(2) { animation-delay: .9s; }
+.kenyang-asap i:nth-child(3) { animation-delay: 1.8s; }
+@keyframes kenyangAsap { 0% { opacity: 0; transform: translate(-50%,0) scale(.6); } 20% { opacity: .85; } 100% { opacity: 0; transform: translate(calc(-50% + 8px), -38px) scale(1.7); } }
+@media (prefers-reduced-motion: reduce) { .kenyang-asap i { animation: none !important; } }
         /* WADAH INTERAKSI RUMAH WARGA */
         .house-container { position: absolute; width: 100px; height: 140px; bottom: 10px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: pointer; pointer-events: auto; }
         .edit-mode .house-container { cursor: move; filter: drop-shadow(0 0 12px var(--accent)); }
@@ -1598,7 +1604,14 @@
                     <button class="goods-card-btn" onclick="jualKeKoperasi('${h.barang_id}', ${gudangMap[h.barang_id]})">🏪 Jual semua — ${h.harga_beli_xp * gudangMap[h.barang_id]} XP</button>
                 </div>`;
             }).join('') || '<p class="goods-empty-text">Belum ada barang buat dijual ke koperasi.</p>';
-
+// 🟢 SISIPAN [KENYANG]: kartu Makan ubi rebus (sebelumnya hanya bisa dijual)
+if (gudangMap['ubi_rebus'] > 0) {
+    koperasiEl.insertAdjacentHTML('beforeend', `<div class="goods-card">
+        <div class="goods-card-title">😋 Makan Ubi Rebus ×${gudangMap['ubi_rebus']}</div>
+        <div class="goods-card-sub">Kenyang 30 menit per ubi: siram &amp; air lebih cepat, +1 pupuk, rumahmu berasap di mata warga</div>
+        <button class="goods-card-btn" onclick="makanBarang('ubi_rebus', 1)">🍠 Makan 1</button>
+    </div>`);
+}
             const bebasListingItems = (gudang || []).map(g => ({
                 id: g.barang_id,
                 nama: (g.barang_catalog && g.barang_catalog.nama) || g.barang_id,
@@ -3218,13 +3231,41 @@
         const style = allStyles.find(s => s.id === styleId) || allStyles[0];
         return style ? (style.image_url || 'https://img.icons8.com/plasticine/100/home.png') : 'https://img.icons8.com/plasticine/100/home.png';
     }
-
+// 🟢 SISIPAN [KENYANG]: tampilan "kenyang / tukang makan" di rumah (data dari village_houses, ikut realtime)
+function gelarMakan(n) {
+    n = Number(n) || 0;
+    if (n >= 150) return '👑 Raja Ubi Rebus';
+    if (n >= 50) return '😋 Tukang Makan';
+    if (n >= 10) return '🍠 Pencicip Ubi';
+    return '';
+}
+function terapkanKenyangRumah(userId) {
+    const entry = houseNodeMap[userId];
+    if (!entry || !entry.container) return;
+    const meta = houseMeta[userId] || {};
+    const aktif = Number(meta.kenyangSampai || 0) > Date.now();
+    const gelar = gelarMakan(meta.jumlahMakan);
+    const tag = entry.container.querySelector('.nametag');
+    let asap = entry.container.querySelector('.kenyang-asap');
+    if (aktif && !asap) {
+        asap = document.createElement('div');
+        asap.className = 'kenyang-asap';
+        asap.innerHTML = '<i></i><i></i><i></i>';
+        entry.container.appendChild(asap);
+    } else if (!aktif && asap) {
+        asap.remove();
+    }
+    if (tag && entry.user) tag.innerText = '@' + entry.user.username + (aktif ? ' 🍠' : '') + (gelar ? ' · ' + gelar : '');
+}
+// buff yang sudah habis dicabut sendiri tanpa menunggu kabar dari server
+setInterval(() => { Object.keys(houseNodeMap).forEach(terapkanKenyangRumah); }, 30000);
     function updateHouseVisual(userId) {
         const entry = houseNodeMap[userId];
         if (!entry) return;
         const meta = houseMeta[userId] || { houseStyleId: 'basic', decorItems: [] };
         if (entry.houseImgEl) entry.houseImgEl.src = getHouseImage(meta.houseStyleId);
         renderHouseDecor(userId);
+terapkanKenyangRumah(userId); // 🟢 SISIPAN [KENYANG]
     }
 
     function renderHouseDecor(userId) {
@@ -3526,6 +3567,7 @@
 
             houseNodeMap[user.id] = { node, container, decorWrap, houseImgEl: container.querySelector('.house-img'), user };
             renderHouseDecor(user.id);
+terapkanKenyangRumah(user.id); // 🟢 SISIPAN [KENYANG]
         });
     }
 
@@ -3658,6 +3700,7 @@
             (houses || []).forEach(h => {
                 housePositions[h.user_id] = { x: h.pos_x, y: h.pos_y };
                 houseMeta[h.user_id] = { houseStyleId: h.house_style_id || 'basic', decorItems: h.decor_items || [] };
+Object.assign(houseMeta[h.user_id], { kenyangSampai: h.kenyang_sampai ? new Date(h.kenyang_sampai).getTime() : 0, jumlahMakan: h.jumlah_makan || 0 }); // 🟢 SISIPAN [KENYANG]
             });
 
             farms = {};
@@ -3720,6 +3763,7 @@
                 if (!row) return;
                 housePositions[row.user_id] = { x: row.pos_x, y: row.pos_y };
                 houseMeta[row.user_id] = { houseStyleId: row.house_style_id || 'basic', decorItems: row.decor_items || [] };
+Object.assign(houseMeta[row.user_id], { kenyangSampai: row.kenyang_sampai ? new Date(row.kenyang_sampai).getTime() : 0, jumlahMakan: row.jumlah_makan || 0 }); // 🟢 SISIPAN [KENYANG]
                 if (houseNodeMap[row.user_id]) {
                     repositionHouses();
                     updateHouseVisual(row.user_id);
