@@ -1662,7 +1662,15 @@ if (gudangMap['ubi_rebus'] > 0) {
             await refreshPasarPanel();
         });
     }
-
+// 🟢 SISIPAN [TOKEN SESI]: token login untuk fungsi pasar (kunci tof_session sama dengan Cairkan XP)
+function ambilTokenSesi() {
+    try {
+        const wallet = localStorage.getItem('tof_wallet');
+        const o = JSON.parse(localStorage.getItem('tof_session') || 'null');
+        if (o && o.id === wallet && typeof o.token === 'string') return o.token;
+    } catch (e) {}
+    return '';
+}
     async function jualKeKoperasi(barangId, qty) {
         await runFarmActionLocked('jual-koperasi-' + barangId, async () => {
             const { data, error } = await callRpcOrQueue('fn_jual_ke_koperasi', { p_user: myUserId, p_barang_id: barangId, p_qty: qty }, `Jual ${barangId} ke koperasi`);
@@ -1680,7 +1688,8 @@ if (gudangMap['ubi_rebus'] > 0) {
         if (!Number.isFinite(harga) || harga < 1) { showToast('Isi harga per unit dulu (angka > 0).', true); return; }
 
         await runFarmActionLocked('listing-' + barangId, async () => {
-            const { data, error } = await callRpcOrQueue('fn_buat_listing_pasar', { p_user: myUserId, p_barang_id: barangId, p_qty: qty, p_harga_per_unit: harga }, `Jual ${barangId} di pasar bebas`);
+                        // const { data, error } = await callRpcOrQueue('fn_buat_listing_pasar', { p_user: myUserId, p_barang_id: barangId, p_qty: qty, p_harga_per_unit: harga }, `Jual ${barangId} di pasar bebas`); // 🟢 [DIGANTI] asli diarsipkan
+            const { data, error } = await callRpcOrQueue('fn_buat_listing_pasar_v2', { p_user: myUserId, p_token: ambilTokenSesi(), p_barang_id: barangId, p_qty: qty, p_harga_per_unit: harga }, `Jual ${barangId} di pasar bebas`);
             if (error) { showToast('Gagal pasang listing: ' + error.message, true); return; }
             if (data.queued) { showToast(data.message); return; }
             if (!data.success) { showToast(data.message || 'Gagal pasang listing.', true); return; }
@@ -1691,7 +1700,8 @@ if (gudangMap['ubi_rebus'] > 0) {
 
     async function beliDariPasar(listingId, qty) {
         await runFarmActionLocked('beli-' + listingId, async () => {
-            const { data, error } = await callRpcOrQueue('fn_beli_dari_pasar', { p_user: myUserId, p_listing_id: listingId, p_qty: qty }, `Beli dari pasar`);
+                        // const { data, error } = await callRpcOrQueue('fn_beli_dari_pasar', { p_user: myUserId, p_listing_id: listingId, p_qty: qty }, `Beli dari pasar`); // 🟢 [DIGANTI] asli diarsipkan
+            const { data, error } = await callRpcOrQueue('fn_beli_dari_pasar_v2', { p_user: myUserId, p_token: ambilTokenSesi(), p_listing_id: listingId, p_qty: qty }, `Beli dari pasar`);
             if (error) { showToast('Gagal membeli: ' + error.message, true); return; }
             if (data.queued) { showToast(data.message); return; }
             showToast(data.message || (data.success ? 'Berhasil beli!' : 'Gagal beli.'), !data.success);
