@@ -917,115 +917,165 @@
 
     // ── Tampilan: tombol atas, kategori, toko, produk ──
     function renderAuth() {
-      const tambah = '<button class="chip-btn utama" id="btnTambah">＋ Kurasi<span class="hide-sm"> Baru</span></button>';
-      $('authBox').innerHTML = masuk()
-        ? tambah + '<button class="chip-btn" id="btnKelola">⚙ Kelola' + (adminPasar ? ' 🛡' : '') + '<span class="hide-sm"> · @' + esc(uname) + '</span></button>'
-        : tambah + '<button class="chip-btn" id="btnMasuk">Masuk</button>';
+      const beranda = '<a class="chip-btn" href="https://www.tofarmer.xyz" title="Beranda ToFarmer">🏠<span class="hide-sm"> Beranda</span></a>';
+      const tambah = '<button class="chip-btn utama" id="btnTambah" title="Tambah kurasi">＋<span class="hide-sm"> Kurasi</span></button>';
+      $('authBox').innerHTML = beranda + tambah + (masuk()
+        ? '<button class="chip-btn" id="btnKelola" title="Kelola kurasiku — @' + esc(uname) + '">⚙' + (adminPasar ? '🛡' : '') + '<span class="hide-sm"> Kelola</span></button>'
+        : '<button class="chip-btn" id="btnMasuk">Masuk</button>');
       $('btnTambah').onclick = () => bukaTambah();
       if ($('btnKelola')) $('btnKelola').onclick = bukaKelola;
       if ($('btnMasuk')) $('btnMasuk').onclick = keLogin;
     }
 
-    const pill = (label, aktif, md, cat) =>
-      '<button class="filter-btn' + (aktif ? ' active' : '') + '" data-mode="' + md + '" data-cat="' + esc(cat || '') + '">' + esc(label) + '</button>';
+    // Kategori berikon (seperti etalase marketplace)
+    const IKON_KAT = [[/kopi/, '☕'], [/teh/, '🍵'], [/bibit|benih|semai|tanam/, '🌱'], [/pupuk|organik|nutrisi/, '🧪'],
+      [/alat|gunting|perkakas|mesin/, '🛠️'], [/seni|kriya|lukis|kerajinan|anyam/, '🎨'], [/madu|olahan|makanan|camilan|keripik|gula/, '🍯'],
+      [/hasil|sayur|buah|kebun|panen/, '🥬'], [/ternak|ayam|ikan|kambing|telur/, '🐓'], [/rempah|jahe|kunyit|herbal|jamu/, '🌿'], [/pakaian|kaos|batik|kain/, '👕']];
+    const ikonKat = c => { const s = String(c || '').toLowerCase(); for (const [r, i] of IKON_KAT) if (r.test(s)) return i; return '🏷️'; };
+    const tile = (ikon, label, aktif, md, cat) =>
+      '<button class="kat' + (aktif ? ' aktif' : '') + '" data-mode="' + md + '" data-cat="' + esc(cat || '') + '"><span class="kat-ikon">' + ikon + '</span><span class="kat-nama">' + esc(label) + '</span></button>';
 
     function renderCategories() {
       const cats = [...new Set(PRODUK.map(p => p.category).filter(Boolean))];
       const adaWa = PRODUK.some(p => p.jenis === 'wa');
       $('categoryBar').innerHTML =
-        pill('Semua', mode === 'semua' && activeCategory === 'Semua', 'semua', 'Semua') +
-        (masuk() ? pill('⭐ Kurasi Saya', mode === 'saya', 'saya', '') : '') +
-        (adaWa ? pill('🌾 Langsung Petani', mode === 'wa', 'wa', '') : '') +
-        cats.map(c => pill(c, mode === 'semua' && activeCategory === c, 'cat', c)).join('');
+        tile('🛍️', 'Semua', mode === 'semua' && activeCategory === 'Semua', 'semua', 'Semua') +
+        (masuk() ? tile('⭐', 'Kurasi Saya', mode === 'saya', 'saya', '') : '') +
+        (adaWa ? tile('🌾', 'Langsung Petani', mode === 'wa', 'wa', '') : '') +
+        cats.map(c => tile(ikonKat(c), c, mode === 'semua' && activeCategory === c, 'cat', c)).join('');
     }
 
     $('categoryBar').addEventListener('click', e => {
-      const b = e.target.closest('.filter-btn'); if (!b) return;
+      const b = e.target.closest('.kat'); if (!b) return;
       if (b.dataset.mode === 'cat') { mode = 'semua'; activeCategory = b.dataset.cat; }
       else { mode = b.dataset.mode; activeCategory = 'Semua'; }
       renderCategories(); renderToko(); renderProducts();
     });
 
     function renderToko() {
-      const tampil = mode === 'semua' && activeCategory === 'Semua' && !searchQuery && TOKO.length > 0;
+      const tampil = mode === 'semua' && activeCategory === 'Semua' && !searchQuery.trim() && TOKO.length > 0;
       $('tokoWrap').classList.toggle('hidden', !tampil);
       if (!tampil) return;
       $('tokoStrip').innerHTML = TOKO.map(t => {
         const mod = adminPasar && String(t.owner_profile_id) !== myId()
           ? '<button class="modbtn" data-modtoko="' + esc(t.id) + '" title="Kelola (kurator global)">🛡</button>' : '';
-        return '<div class="toko-card">' + mod + '<b>' + esc(t.nama) + '</b><small>' + esc(t.note || 'Toko pilihan komunitas ToFarmer') + '</small>' +
-          '<a class="btn-shopee" style="padding:6px 10px; font-size:0.78rem;" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Kunjungi toko</a>' +
-          '<div class="owner-line">oleh @' + esc(t.owner_username) + '</div></div>';
+        return '<div class="toko-card">' + mod + '<div class="toko-av">' + esc(String(t.nama || '?').trim().charAt(0).toUpperCase()) + '</div>' +
+          '<div class="toko-info"><b>' + esc(t.nama) + '</b><small>' + esc(t.note || 'Toko pilihan komunitas ToFarmer') + '</small><div class="owner-line">oleh @' + esc(t.owner_username) + '</div></div>' +
+          '<a class="mini" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Kunjungi</a></div>';
       }).join('');
     }
     $('tokoStrip').addEventListener('click', e => {
       const b = e.target.closest('[data-modtoko]'); if (b) openUbahToko(b.dataset.modtoko);
     });
 
+    // Harga ala etalase: "Rp" kecil, angka besar, satuan abu-abu
+    function hargaHtml(t, wa) {
+      const s = String(t || '').trim();
+      if (!s) return '<span class="price kosong">' + (wa ? 'Tanyakan harga via WA' : 'Cek harga di Shopee') + '</span>';
+      const m = s.match(/^(Rp\.?\s?)([\d.,]+)(.*)$/i);
+      return m
+        ? '<span class="price"><small>Rp</small>' + esc(m[2]) + '</span>' + (m[3].trim() ? '<span class="unit"> ' + esc(m[3].trim()) + '</span>' : '')
+        : '<span class="price">' + esc(s) + '</span>';
+    }
+
+    function kartuHtml(item) {
+      const wa = item.jenis === 'wa', tua = basi(item);
+      const mod = adminPasar && String(item.owner_profile_id) !== myId()
+        ? '<button class="modbtn" data-mod="' + esc(item.id) + '" title="Kelola (kurator global)">🛡</button>' : '';
+      const baruItem = (Date.now() - new Date(item.created_at).getTime()) < 3 * 86400000;
+      return '<article class="card" data-id="' + esc(item.id) + '">' +
+        '<div class="thumb-wrap">' + imgTag(item.image, item.title) + (baruItem ? '<span class="pita">BARU</span>' : '') + mod + '</div>' +
+        '<div class="card-body"><h2 class="product-title">' + esc(item.title) + '</h2>' +
+        '<div class="tags">' + (wa ? '<span class="tag petani">Petani langsung</span>' : '<span class="tag shopee">Shopee</span>') +
+          '<span class="tag">' + esc(item.category) + '</span>' + (tua ? '<span class="tag warn">Cek harga</span>' : '') + '</div>' +
+        (item.note ? '<p class="curator-note">💬 ' + esc(item.note) + '</p>' : '') +
+        '<div class="price-row">' + hargaHtml(item.price_text, wa) +
+          '<span class="meta' + (tua ? ' basi' : '') + '">' + (wa ? '🌾 ' : '🏪 ') + esc(item.store || '-') + ' · ' + (wa ? 'diperbarui ' : 'dicek ') + esc(waktu(item.harga_diambil_at)) + '</span></div>' +
+        '<a href="' + esc(beliHref(item)) + '" target="_blank" rel="noopener noreferrer" class="btn-shopee' + (wa ? ' btn-wa' : '') + '">' + (wa ? '💬 Pesan via WA' : 'Beli di Shopee') + '</a>' +
+        '</div></article>';
+    }
+
+    let sortMode = 'baru';
+    function urutkan(arr) {
+      const a = arr.slice();
+      if (sortMode === 'murah' || sortMode === 'mahal') {
+        const k = sortMode === 'murah' ? 1 : -1;
+        a.sort((x, y) => {
+          const px = x.price_num == null ? null : Number(x.price_num), py = y.price_num == null ? null : Number(y.price_num);
+          if (px == null && py == null) return 0;
+          if (px == null) return 1;
+          if (py == null) return -1;
+          return (px - py) * k;
+        });
+      } else {
+        a.sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+      }
+      return a;
+    }
+    const judulDaftar = () => searchQuery.trim() ? 'Hasil pencarian' : mode === 'saya' ? 'Kurasi saya' : mode === 'wa' ? 'Langsung dari petani'
+      : activeCategory !== 'Semua' ? activeCategory : 'Rekomendasi kurasi';
+
+    // Rel "Langsung dari Petani" di beranda etalase (tampil bila sudah ada minimal 2 barang petani)
+    function renderRails() {
+      const beranda = mode === 'semua' && activeCategory === 'Semua' && !searchQuery.trim();
+      const wa = PRODUK.filter(p => p.jenis === 'wa').sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 12);
+      $('railWrap').innerHTML = (!beranda || PRODUK.filter(p => p.jenis === 'wa').length < 2) ? '' :
+        '<div class="sec-head"><h2 class="sec-title">🌾 Langsung dari Petani</h2><button type="button" class="lihat" data-lihat="wa">Lihat semua ›</button></div>' +
+        '<div class="rail">' + wa.map(kartuHtml).join('') + '</div>';
+    }
+
     function renderProducts() {
       const grid = $('productGrid');
-      const countEl = $('itemCount');
       const base = mode === 'saya' ? saya() : mode === 'wa' ? PRODUK.filter(p => p.jenis === 'wa') : PRODUK;
       const q = searchQuery.toLowerCase();
 
-      const filtered = base.filter(item => {
+      const filtered = urutkan(base.filter(item => {
         const matchCat = activeCategory === 'Semua' || item.category === activeCategory;
         const matchSearch =
           String(item.title || '').toLowerCase().includes(q) ||
           String(item.note || '').toLowerCase().includes(q) ||
           String(item.store || '').toLowerCase().includes(q);
         return matchCat && matchSearch;
-      });
+      }));
 
-      countEl.textContent = `${filtered.length} produk ditampilkan`;
+      $('sortJudul').textContent = judulDaftar();
+      $('itemCount').textContent = `${filtered.length} produk`;
+      $('sortChips').querySelectorAll('button').forEach(b => b.classList.toggle('aktif', b.dataset.sort === sortMode));
+      renderRails();
 
       if (filtered.length === 0) {
         grid.innerHTML = `<div class="empty-state">${mode === 'saya'
-          ? 'Kamu belum punya kurasi. Klik “＋ Kurasi Baru” untuk menambahkan.'
+          ? 'Kamu belum punya kurasi. Klik “＋ Kurasi” untuk menambahkan.'
           : (PRODUK.length ? 'Tidak ada barang kurasi yang cocok dengan pencarianmu.' : 'Belum ada produk kurasi.')}</div>`;
         return;
       }
-
-      grid.innerHTML = filtered.map(item => {
-        const wa = item.jenis === 'wa';
-        const mod = adminPasar && String(item.owner_profile_id) !== myId()
-          ? '<button class="modbtn" data-mod="' + esc(item.id) + '" title="Kelola (kurator global)">🛡</button>' : '';
-        return `
-          <article class="card">
-            <div class="thumb-wrap" data-open="${esc(item.id)}">
-              ${imgTag(item.image, item.title)}
-              <span class="cat-badge">${esc(item.category)}</span>
-              ${wa ? '<span class="jenis-badge">🌾 Langsung dari petani</span>' : ''}
-              ${mod}
-            </div>
-            <div class="card-body">
-              <h2 class="product-title" data-open="${esc(item.id)}">${esc(item.title)}</h2>
-              <p class="curator-note">${esc(item.note || (wa ? 'Dijual langsung oleh petani' : 'Pilihan kurator ToFarmer'))}</p>
-              <div class="price-row">
-                <span class="price">${esc(item.price_text || (wa ? 'Tanyakan harga via WA' : 'Cek harga di Shopee'))}</span>
-                <span class="store-name">${wa ? 'Penjual' : 'Toko'}: ${esc(item.store || '-')}</span>
-                <span class="store-name${basi(item) ? ' basi' : ''}">${wa ? 'Diperbarui' : 'Harga dicek'} ${esc(waktu(item.harga_diambil_at))}</span>
-              </div>
-              <div class="action-wrap">
-                <div class="btn-group">
-                  <a href="${esc(beliHref(item))}" target="_blank" rel="noopener noreferrer" class="btn-shopee${wa ? ' btn-wa' : ''}">
-                    ${wa ? '💬 Pesan via WA' : 'Beli'}
-                  </a>
-                  <button class="btn-detail" data-open="${esc(item.id)}" title="Lihat catatan kurasi">Detail</button>
-                </div>
-                <span class="sub-note">${wa ? 'Diarahkan ke WhatsApp penjual' : 'Diarahkan ke Shopee'}</span>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
+      grid.innerHTML = filtered.map(kartuHtml).join('');
     }
 
-    $('productGrid').addEventListener('click', e => {
+    // Kerangka kartu saat data dimuat
+    function renderSkeleton() {
+      const k = '<div class="card skel"><div class="sk sk-img"></div><div class="sk sk-l"></div><div class="sk sk-l" style="width:70%"></div><div class="sk sk-l p"></div></div>';
+      $('productGrid').innerHTML = k.repeat(8);
+    }
+
+    $('sortChips').addEventListener('click', e => {
+      const b = e.target.closest('[data-sort]'); if (!b) return;
+      sortMode = b.dataset.sort; renderProducts();
+    });
+
+    // Klik di area etalase: tombol moderasi, "Lihat semua", atau kartu (buka detail); tombol dan tautan beli bekerja seperti biasa
+    $('zonaTerang').addEventListener('click', e => {
       const mod = e.target.closest('[data-mod]');
       if (mod) { e.stopPropagation(); return openUbah(mod.dataset.mod); }
-      const op = e.target.closest('[data-open]');
-      if (op) openDetail(op.dataset.open);
+      const lh = e.target.closest('[data-lihat]');
+      if (lh) {
+        mode = lh.dataset.lihat; activeCategory = 'Semua';
+        renderCategories(); renderToko(); renderProducts();
+        return window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (e.target.closest('a, button, input, label, select')) return;
+      const k = e.target.closest('.card[data-id]');
+      if (k) openDetail(k.dataset.id);
     });
 
     function openDetail(id) {
@@ -1496,6 +1546,7 @@
     (async function mulai() {
       window.name = 'tof_pasar';          // bookmarklet memakai tab ini lagi bila masih terbuka
       renderAuth();
+      renderSkeleton();
       await muat();
       renderCategories(); renderToko(); renderProducts();
       if (sesi()) vault('tube_peran').then(r => {      // kurator global (pengurus / Admin_ToFarmer): bisa mengelola semua akun
