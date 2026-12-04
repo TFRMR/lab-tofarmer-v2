@@ -6,13 +6,13 @@
   <title>Pasar ToFarmer — Etalase Kurasi Pilihan</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    /* Tema terang ToFarmer: hanya kombinasi warna; font dan tata letak tetap */
+    /* Header, info, dan footer: tema gelap ToFarmer. Katalog dan grid: terang, dengan aksen emas yang sama agar menyatu. */
     :root {
       --bg-page: #f4f7f5;
       --bg-card: #ffffff;
       --bg-card-hover: #f7fbf8;
-      --primary: #c9a227;
-      --primary-hover: #b5942b;
+      --primary: #eab308;
+      --primary-hover: #facc15;
       --gold-text: #8a6d0b;
       --green: #2f6f4e;
       --accent-green: #4caf7a;
@@ -21,9 +21,8 @@
       --text-muted: #6f7f76;
       --border: rgba(0, 0, 0, 0.06);
       --border-green: rgba(47, 111, 78, 0.15);
-      --border-gold: rgba(201, 162, 39, 0.35);
-      --badge-bg: rgba(201, 162, 39, 0.12);
-      --grad: linear-gradient(90deg, #4caf7a, #c9a227);
+      --border-gold: rgba(234, 179, 8, 0.4);
+      --badge-bg: rgba(234, 179, 8, 0.14);
       --shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
     }
 
@@ -38,18 +37,22 @@
       background-color: var(--bg-page);
       color: var(--text-main);
       line-height: 1.5;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
     }
 
     /* Header & Pencarian */
     header {
-      background: #ffffff;
-      color: var(--text-main);
+      background: linear-gradient(135deg, #09160e 0%, #12291a 60%, #1a3314 100%);
+      color: #f1f5f9;
       padding: 16px 16px 14px;
       position: sticky;
       top: 0;
       z-index: 100;
-      border-bottom: 1px solid var(--border-green);
-      box-shadow: 0 2px 10px rgba(47, 111, 78, 0.07);
+      border-bottom: 1px solid rgba(234, 179, 8, 0.35);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
     }
 
     .container {
@@ -74,22 +77,24 @@
       font-size: 1.35rem;
       font-weight: 700;
       letter-spacing: -0.3px;
-      color: var(--green);
+      color: #eab308;
     }
 
     .brand p {
       font-size: 0.82rem;
-      color: var(--text-muted);
+      color: #84a98c;
     }
 
     /* Pintasan ke beranda dan fitur ilmu */
     .nav-mini { display: flex; gap: 6px; }
     .icon-link {
       display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px;
-      font-size: 0.78rem; text-decoration: none; color: var(--green); background: #ffffff;
-      border: 1px solid var(--border-green); transition: background 0.2s;
+      font-size: 0.78rem; text-decoration: none; color: #d1fae5; background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(74, 222, 128, 0.22); transition: background 0.2s, color 0.2s;
     }
-    .icon-link:hover { background: #e9f4ee; }
+    .icon-link:hover {
+      background: #eab308; color: #07100a; border-color: #eab308;
+    }
     .hdr-break { display: none; }
 
     /* Kolom cari: pendek dulu, melebar saat diisi */
@@ -97,19 +102,18 @@
       flex: 0 1 180px;
       min-width: 120px;
       display: flex;
-      background: var(--bg-page);
-      border: 1px solid var(--border-green);
+      background: #0b160f;
+      border: 1px solid rgba(234, 179, 8, 0.35);
       border-radius: 6px;
       overflow: hidden;
       padding: 3px;
-      transition: flex-basis 0.25s ease, box-shadow 0.2s, border-color 0.2s, background 0.2s;
+      transition: flex-basis 0.25s ease, box-shadow 0.2s, border-color 0.2s;
     }
     .search-box:focus-within,
     .search-box.terisi { flex-basis: 380px; }
     .search-box:focus-within {
-      background: #ffffff;
-      border-color: rgba(76, 175, 122, 0.6);
-      box-shadow: 0 0 0 3px rgba(76, 175, 122, 0.12);
+      border-color: #eab308;
+      box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.15);
     }
 
     .search-box input {
@@ -120,23 +124,29 @@
       padding: 7px 10px;
       font-size: 0.9rem;
       outline: none;
-      color: var(--text-main);
+      color: #f1f5f9;
     }
 
     .search-box input::placeholder {
-      color: #8da095;
+      color: #6b8574;
     }
 
     /* Tombol Kurasi Baru dan Kelola sejajar */
     .auth { display: flex; gap: 8px; align-items: center; }
     .chip-btn {
-      background: #ffffff; color: var(--green); border: 1px solid var(--border-green);
+      background: rgba(255, 255, 255, 0.06); color: #d1fae5; border: 1px solid rgba(234, 179, 8, 0.35);
       padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
-      transition: background 0.2s, transform 0.2s;
+      transition: background 0.2s, color 0.2s, transform 0.2s;
     }
-    .chip-btn:hover { background: #e9f4ee; }
-    .chip-btn.utama { background: var(--grad); color: #ffffff; border-color: transparent; }
-    .chip-btn.utama:hover { background: var(--grad); transform: translateY(-1px); filter: brightness(0.97); }
+    .chip-btn:hover {
+      background: #eab308; color: #07100a;
+    }
+    .chip-btn.utama {
+      background: #eab308; color: #07100a; border-color: #eab308;
+    }
+    .chip-btn.utama:hover {
+      background: #facc15; transform: translateY(-1px);
+    }
 
     /* Filter Kategori */
     .filter-bar {
@@ -151,9 +161,9 @@
     }
 
     .filter-btn {
-      background: #ffffff;
-      color: var(--green);
-      border: 1px solid var(--border-green);
+      background: rgba(255, 255, 255, 0.06);
+      color: #d1fae5;
+      border: 1px solid rgba(74, 222, 128, 0.22);
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 0.82rem;
@@ -162,21 +172,23 @@
       transition: all 0.2s;
     }
 
-    .filter-btn:hover { background: #e9f4ee; }
+    .filter-btn:hover {
+      background: rgba(234, 179, 8, 0.22); color: #fef3c7;
+    }
     .filter-btn.active {
-      background: var(--grad);
-      color: #ffffff;
-      border-color: transparent;
+      background: #eab308;
+      color: #07100a;
+      border-color: #eab308;
       font-weight: 600;
     }
 
     /* Info Bar */
     .info-banner {
-      background: #eef7f1;
-      border-bottom: 1px solid var(--border-green);
+      background: #0b1710;
+      border-bottom: 1px solid rgba(74, 222, 128, 0.16);
       padding: 10px 16px;
       font-size: 0.82rem;
-      color: #5f6f66;
+      color: #84a98c;
     }
 
     .info-banner .container {
@@ -189,7 +201,12 @@
 
     /* Grid Produk */
     main {
-      padding: 20px 16px 80px;
+      padding: 20px 16px 60px;
+    }
+
+    .zona-terang {
+      flex: 1;
+      background: linear-gradient(180deg, #dbe7de 0, #f4f7f5 200px);
     }
 
     .product-grid {
@@ -236,9 +253,9 @@
       position: absolute;
       top: 8px;
       left: 8px;
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--green);
-      border: 1px solid var(--border-green);
+      background: rgba(7, 14, 10, 0.82);
+      color: #eab308;
+      border: 1px solid rgba(234, 179, 8, 0.3);
       font-size: 0.7rem;
       padding: 3px 8px;
       border-radius: 4px;
@@ -322,8 +339,8 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      background: var(--grad);
-      color: #ffffff;
+      background: #eab308;
+      color: #07100a;
       text-decoration: none;
       font-size: 0.82rem;
       font-weight: 700;
@@ -331,14 +348,16 @@
       border-radius: 5px;
       border: none;
       cursor: pointer;
-      transition: filter 0.2s, transform 0.2s;
+      transition: background 0.2s, transform 0.2s;
     }
 
     .btn-shopee:hover {
-      filter: brightness(0.96);
+      background: #facc15;
     }
 
-    .btn-wa { background: linear-gradient(90deg, #34c76f, #1fa855); }
+    .btn-wa {
+      background: linear-gradient(90deg, #34c76f, #1fa855); color: #ffffff;
+    }
 
     .btn-detail {
       background: var(--badge-bg);
@@ -484,6 +503,26 @@
       }
     }
 
+    /* ── Footer gelap ToFarmer ── */
+    .site-footer {
+      background: linear-gradient(135deg, #1a3314 0%, #12291a 40%, #09160e 100%);
+      color: #84a98c;
+      border-top: 1px solid rgba(234, 179, 8, 0.35);
+      padding: 22px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+      font-size: 0.8rem;
+    }
+    .foot-in { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-start; justify-content: space-between; }
+    .foot-brand { flex: 1 1 240px; }
+    .foot-brand b { display: block; color: #eab308; font-size: 1rem; margin-bottom: 2px; }
+    .foot-brand span { display: block; line-height: 1.5; }
+    .foot-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .foot-links a {
+      color: #d1fae5; text-decoration: none; padding: 6px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(74, 222, 128, 0.22); transition: background 0.2s, color 0.2s;
+    }
+    .foot-links a:hover { background: #eab308; color: #07100a; border-color: #eab308; }
+    .foot-note { flex-basis: 100%; font-size: 0.74rem; line-height: 1.6; padding-top: 12px; border-top: 1px solid rgba(74, 222, 128, 0.14); }
+
     /* ── Toko pilihan, moderasi, kelola, pemilih produk, toast ── */
     .toko-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 14px; scrollbar-width: none; }
     .toko-strip::-webkit-scrollbar { display: none; }
@@ -525,7 +564,9 @@
 
     .tb-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
     .tab-btn { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-green); background: #ffffff; color: var(--green); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-    .tab-btn.active { background: var(--grad); color: #ffffff; border-color: transparent; }
+    .tab-btn.active {
+      background: #eab308; color: #07100a; border-color: #eab308;
+    }
 
     .status-line { font-size: 0.78rem; padding: 6px 10px; border-radius: 5px; margin-bottom: 10px; background: rgba(76, 175, 122, 0.1); color: var(--green); }
     .status-line.perbarui { background: rgba(201, 162, 39, 0.14); color: var(--gold-text); }
@@ -571,11 +612,12 @@
 
   <div class="info-banner">
     <div class="container">
-      <span>ℹ️ Direktori kurasi komunitas, non-afiliasi. Barang Shopee: klik <b>Beli</b> menuju toko asli. Barang petani: <b>pesan via WA</b> langsung ke penjual. Harga bisa berubah — selalu cek ulang.</span>
+      <span>ℹ️ Beli lewat <b>Shopee</b>, atau <b>pesan via WA</b> langsung ke petani.</span>
       <span id="itemCount">0 produk ditampilkan</span>
     </div>
   </div>
 
+  <div class="zona-terang">
   <main class="container">
     <div id="tokoWrap" class="hidden">
       <h2 class="sec-title">🏪 Toko pilihan</h2>
@@ -583,6 +625,21 @@
     </div>
     <div class="product-grid" id="productGrid"></div>
   </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container foot-in">
+      <div class="foot-brand">
+        <b>Pasar ToFarmer</b>
+        <span>Etalase kurasi komunitas — barang pilihan dari Shopee dan langsung dari petani.</span>
+      </div>
+      <nav class="foot-links" aria-label="Pintasan ToFarmer">
+        <a href="https://www.tofarmer.xyz">🏠 Beranda</a>
+        <a href="https://www.tofarmer.xyz/html/fitur-ilmu.html">📚 Fitur &amp; Ilmu</a>
+      </nav>
+      <p class="foot-note">Direktori kurasi non-afiliasi. Barang Shopee: transaksi di toko asli Shopee. Barang petani: pesan langsung ke WhatsApp penjual. Harga dan stok bisa berubah — selalu cek ulang sebelum membayar.</p>
+    </div>
+  </footer>
 
   <!-- Modal Detail Produk -->
   <div class="modal-backdrop" id="detailModal">
