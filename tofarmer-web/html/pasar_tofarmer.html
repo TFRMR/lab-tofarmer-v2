@@ -6,19 +6,25 @@
   <title>Pasar ToFarmer — Etalase Kurasi Pilihan</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    /* Tema terang ToFarmer: hanya kombinasi warna; font dan tata letak tetap */
     :root {
-      --bg-page: #070e0a;
-      --bg-card: #0e1c13;
-      --bg-card-hover: #14281b;
-      --primary: #eab308;
-      --primary-hover: #facc15;
-      --accent-green: #22c55e;
-      --accent-green-soft: #4ade80;
-      --text-main: #f1f5f9;
-      --text-muted: #84a98c;
-      --border: rgba(74, 222, 128, 0.16);
-      --border-gold: rgba(234, 179, 8, 0.35);
-      --badge-bg: rgba(234, 179, 8, 0.12);
+      --bg-page: #f4f7f5;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f7fbf8;
+      --primary: #c9a227;
+      --primary-hover: #b5942b;
+      --gold-text: #8a6d0b;
+      --green: #2f6f4e;
+      --accent-green: #4caf7a;
+      --accent-green-soft: #2f6f4e;
+      --text-main: #1c2b22;
+      --text-muted: #6f7f76;
+      --border: rgba(0, 0, 0, 0.06);
+      --border-green: rgba(47, 111, 78, 0.15);
+      --border-gold: rgba(201, 162, 39, 0.35);
+      --badge-bg: rgba(201, 162, 39, 0.12);
+      --grad: linear-gradient(90deg, #4caf7a, #c9a227);
+      --shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
     }
 
     * {
@@ -36,14 +42,14 @@
 
     /* Header & Pencarian */
     header {
-      background: linear-gradient(135deg, #09160e 0%, #12291a 60%, #1a3314 100%);
+      background: #ffffff;
       color: var(--text-main);
-      padding: 20px 16px;
+      padding: 16px 16px 14px;
       position: sticky;
       top: 0;
       z-index: 100;
-      border-bottom: 1px solid var(--border-gold);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      border-bottom: 1px solid var(--border-green);
+      box-shadow: 0 2px 10px rgba(47, 111, 78, 0.07);
     }
 
     .container {
@@ -54,17 +60,21 @@
     .header-top {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px 12px;
       margin-bottom: 14px;
+    }
+
+    .brand {
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .brand h1 {
       font-size: 1.35rem;
       font-weight: 700;
       letter-spacing: -0.3px;
-      color: var(--primary);
+      color: var(--green);
     }
 
     .brand p {
@@ -72,31 +82,61 @@
       color: var(--text-muted);
     }
 
+    /* Pintasan ke beranda dan fitur ilmu */
+    .nav-mini { display: flex; gap: 6px; }
+    .icon-link {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px;
+      font-size: 0.78rem; text-decoration: none; color: var(--green); background: #ffffff;
+      border: 1px solid var(--border-green); transition: background 0.2s;
+    }
+    .icon-link:hover { background: #e9f4ee; }
+    .hdr-break { display: none; }
+
+    /* Kolom cari: pendek dulu, melebar saat diisi */
     .search-box {
-      flex: 1;
-      min-width: 240px;
-      max-width: 440px;
+      flex: 0 1 180px;
+      min-width: 120px;
       display: flex;
-      background: #0b160f;
-      border: 1px solid var(--border-gold);
+      background: var(--bg-page);
+      border: 1px solid var(--border-green);
       border-radius: 6px;
       overflow: hidden;
-      padding: 4px;
+      padding: 3px;
+      transition: flex-basis 0.25s ease, box-shadow 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .search-box:focus-within,
+    .search-box.terisi { flex-basis: 380px; }
+    .search-box:focus-within {
+      background: #ffffff;
+      border-color: rgba(76, 175, 122, 0.6);
+      box-shadow: 0 0 0 3px rgba(76, 175, 122, 0.12);
     }
 
     .search-box input {
       flex: 1;
+      min-width: 0;
       border: none;
       background: transparent;
-      padding: 8px 12px;
-      font-size: 0.92rem;
+      padding: 7px 10px;
+      font-size: 0.9rem;
       outline: none;
       color: var(--text-main);
     }
 
     .search-box input::placeholder {
-      color: #6b8574;
+      color: #8da095;
     }
+
+    /* Tombol Kurasi Baru dan Kelola sejajar */
+    .auth { display: flex; gap: 8px; align-items: center; }
+    .chip-btn {
+      background: #ffffff; color: var(--green); border: 1px solid var(--border-green);
+      padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .chip-btn:hover { background: #e9f4ee; }
+    .chip-btn.utama { background: var(--grad); color: #ffffff; border-color: transparent; }
+    .chip-btn.utama:hover { background: var(--grad); transform: translateY(-1px); filter: brightness(0.97); }
 
     /* Filter Kategori */
     .filter-bar {
@@ -111,9 +151,9 @@
     }
 
     .filter-btn {
-      background: rgba(255, 255, 255, 0.06);
-      color: #d1fae5;
-      border: 1px solid rgba(74, 222, 128, 0.22);
+      background: #ffffff;
+      color: var(--green);
+      border: 1px solid var(--border-green);
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 0.82rem;
@@ -122,21 +162,21 @@
       transition: all 0.2s;
     }
 
-    .filter-btn:hover,
+    .filter-btn:hover { background: #e9f4ee; }
     .filter-btn.active {
-      background: var(--primary);
-      color: #07100a;
-      border-color: var(--primary);
+      background: var(--grad);
+      color: #ffffff;
+      border-color: transparent;
       font-weight: 600;
     }
 
     /* Info Bar */
     .info-banner {
-      background: #0b1710;
-      border-bottom: 1px solid var(--border);
+      background: #eef7f1;
+      border-bottom: 1px solid var(--border-green);
       padding: 10px 16px;
       font-size: 0.82rem;
-      color: var(--text-muted);
+      color: #5f6f66;
     }
 
     .info-banner .container {
@@ -165,13 +205,14 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      box-shadow: var(--shadow);
       transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
 
     .card:hover {
       background: var(--bg-card-hover);
       transform: translateY(-3px);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 22px rgba(47, 111, 78, 0.12);
       border-color: var(--border-gold);
     }
 
@@ -179,7 +220,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
-      background: #060c08;
+      background: #eef3f0;
       overflow: hidden;
       cursor: pointer;
     }
@@ -195,12 +236,24 @@
       position: absolute;
       top: 8px;
       left: 8px;
-      background: rgba(7, 14, 10, 0.82);
-      color: var(--primary);
-      border: 1px solid rgba(234, 179, 8, 0.3);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--green);
+      border: 1px solid var(--border-green);
       font-size: 0.7rem;
       padding: 3px 8px;
       border-radius: 4px;
+    }
+
+    .jenis-badge {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      background: rgba(47, 111, 78, 0.92);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
     }
 
     .card-body {
@@ -224,8 +277,8 @@
 
     .curator-note {
       font-size: 0.78rem;
-      color: #9fb8a6;
-      background: rgba(7, 14, 10, 0.6);
+      color: #5f6f66;
+      background: #fff9e8;
       border-left: 2px solid var(--primary);
       padding: 5px 8px;
       margin-bottom: 10px;
@@ -243,7 +296,7 @@
     .price {
       font-size: 1rem;
       font-weight: 700;
-      color: var(--primary);
+      color: var(--gold-text);
     }
 
     .store-name {
@@ -269,23 +322,27 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      background: var(--primary);
-      color: #07100a;
+      background: var(--grad);
+      color: #ffffff;
       text-decoration: none;
       font-size: 0.82rem;
       font-weight: 700;
       padding: 8px 10px;
       border-radius: 5px;
-      transition: background 0.2s;
+      border: none;
+      cursor: pointer;
+      transition: filter 0.2s, transform 0.2s;
     }
 
     .btn-shopee:hover {
-      background: var(--primary-hover);
+      filter: brightness(0.96);
     }
+
+    .btn-wa { background: linear-gradient(90deg, #34c76f, #1fa855); }
 
     .btn-detail {
       background: var(--badge-bg);
-      color: var(--primary);
+      color: var(--gold-text);
       border: 1px solid var(--border-gold);
       padding: 8px 10px;
       border-radius: 5px;
@@ -307,11 +364,11 @@
       grid-column: 1 / -1;
     }
 
-    /* Modal Detail & Admin Kurasi */
+    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 8, 5, 0.78);
+      background: rgba(28, 43, 34, 0.5);
       display: none;
       align-items: center;
       justify-content: center;
@@ -324,7 +381,7 @@
     }
 
     .modal {
-      background: #0e1c13;
+      background: #ffffff;
       border: 1px solid var(--border-gold);
       color: var(--text-main);
       border-radius: 10px;
@@ -334,7 +391,10 @@
       overflow-y: auto;
       padding: 20px;
       position: relative;
+      box-shadow: 0 20px 50px rgba(28, 43, 34, 0.25);
     }
+
+    .modal.lebar { max-width: 660px; }
 
     .modal-close {
       position: absolute;
@@ -351,32 +411,19 @@
       width: 100%;
       max-height: 280px;
       object-fit: contain;
-      background: #060c08;
+      background: #eef3f0;
       border-radius: 6px;
       margin-bottom: 12px;
     }
 
-    /* Tombol Floating Kurator */
-    .fab-curator {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: #13281b;
-      color: var(--primary);
-      border: 1px solid var(--border-gold);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-      z-index: 150;
-    }
-
-    .fab-curator:hover {
-      background: var(--primary);
-      color: #07100a;
-    }
+    .mh { color: var(--green); margin-bottom: 8px; padding-right: 24px; }
+    .m-cat { font-size: 0.75rem; color: var(--gold-text); font-weight: 600; }
+    .m-title { font-size: 1.1rem; margin: 4px 0 8px; }
+    .m-price { font-size: 1.15rem; font-weight: 700; color: var(--gold-text); margin-bottom: 4px; }
+    .m-store { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px; }
+    .m-note { background: #fff9e8; border-left: 3px solid var(--primary); padding: 10px; border-radius: 4px; margin-bottom: 16px; }
+    .m-note strong { font-size: 0.8rem; color: var(--gold-text); display: block; margin-bottom: 4px; }
+    .m-note p { font-size: 0.86rem; color: #3b4a41; }
 
     .form-group {
       margin-bottom: 10px;
@@ -386,7 +433,7 @@
       display: block;
       font-size: 0.8rem;
       font-weight: 600;
-      color: var(--primary);
+      color: var(--green);
       margin-bottom: 4px;
     }
 
@@ -395,11 +442,33 @@
     .form-group select {
       width: 100%;
       padding: 8px 10px;
-      border: 1px solid var(--border);
-      background: #070e0a;
+      border: 1px solid rgba(76, 175, 122, 0.28);
+      background: #fbfdfc;
       color: var(--text-main);
       border-radius: 5px;
       font-size: 0.85rem;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+      border-color: rgba(76, 175, 122, 0.65);
+      box-shadow: 0 0 0 3px rgba(76, 175, 122, 0.1);
+    }
+
+    .form-group .bantu { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 3px; }
+
+    @media (max-width: 640px) {
+      .nav-mini .icon-link { padding: 7px 10px; font-size: 1rem; }
+      .nav-mini .icon-link span { display: none; }
+      .hdr-break { display: block; flex-basis: 100%; height: 0; }
+      .search-box { flex: 1 1 110px; max-width: 170px; min-width: 90px; }
+      .search-box:focus-within,
+      .search-box.terisi { flex-basis: 100%; max-width: none; }
+      .auth { margin-left: auto; gap: 6px; }
+      .chip-btn { padding: 7px 11px; }
+      .hide-sm { display: none; }
     }
 
     @media (max-width: 480px) {
@@ -415,67 +484,66 @@
       }
     }
 
-    /* ── Tambahan: masuk, kelola, pemilih produk toko, toast ── */
-    .auth { display: flex; gap: 8px; align-items: center; }
-    .chip-btn {
-      background: rgba(255, 255, 255, 0.06); color: #d1fae5; border: 1px solid var(--border-gold);
-      padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; cursor: pointer; white-space: nowrap;
-    }
-    .chip-btn:hover { background: var(--primary); color: #07100a; }
-
+    /* ── Toko pilihan, moderasi, kelola, pemilih produk, toast ── */
     .toko-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 14px; scrollbar-width: none; }
     .toko-strip::-webkit-scrollbar { display: none; }
     .toko-card {
       position: relative; flex: none; min-width: 210px; max-width: 260px; background: var(--bg-card);
-      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; box-shadow: var(--shadow);
     }
     .toko-card b { display: block; font-size: 0.86rem; color: var(--text-main); }
-    .toko-card small { display: block; font-size: 0.72rem; color: var(--text-muted); margin: 2px 0 8px;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .sec-title { font-size: 0.8rem; color: var(--primary); font-weight: 700; margin: 0 0 8px; }
+    .toko-card small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.72rem; color: var(--text-muted); margin: 2px 0 8px; }
+    .sec-title { font-size: 0.8rem; color: var(--green); font-weight: 700; margin: 0 0 8px; }
 
     .modbtn {
-      position: absolute; top: 8px; right: 8px; background: rgba(7, 14, 10, 0.85); color: #fca5a5;
-      border: 1px solid rgba(248, 113, 113, 0.4); border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 0.8rem;
+      position: absolute; top: 8px; right: 8px; background: rgba(255, 255, 255, 0.94); color: var(--gold-text);
+      border: 1px solid var(--border-gold); border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 0.8rem;
     }
     .owner-line { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
-    .basi { color: #fbbf24; }
-    .no-img { display: flex; align-items: center; justify-content: center; font-size: 2rem; width: 100%; height: 100%; color: var(--text-muted); background: #060c08; }
+    .basi { color: #a16207; }
+    .no-img { display: flex; align-items: center; justify-content: center; font-size: 2rem; width: 100%; height: 100%; color: var(--text-muted); background: #eef3f0; }
 
-    .modal.lebar { max-width: 660px; }
     .kl-sec { margin-bottom: 20px; }
-    .kl-sec h3 { color: var(--primary); font-size: 0.95rem; margin-bottom: 6px; }
+    .kl-sec h3 { color: var(--green); font-size: 0.95rem; margin-bottom: 6px; }
     .kl-sec p.ket { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; }
-    .kl-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
-    .kl-row .th { width: 48px; height: 48px; flex: none; border-radius: 5px; overflow: hidden; background: #060c08; }
+    .kl-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-green); }
+    .kl-row .th { width: 48px; height: 48px; flex: none; border-radius: 5px; overflow: hidden; background: #eef3f0; }
     .kl-row .th img { width: 100%; height: 100%; max-height: none; object-fit: cover; margin: 0; border-radius: 0; }
     .kl-row .kt { flex: 1; min-width: 0; }
     .kl-row .kt b { display: block; font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .kl-row .kt small { color: var(--text-muted); font-size: 0.72rem; }
     .kl-row .aksi { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .mini {
-      background: var(--badge-bg); color: var(--primary); border: 1px solid var(--border-gold); border-radius: 5px;
+      background: var(--badge-bg); color: var(--gold-text); border: 1px solid var(--border-gold); border-radius: 5px;
       padding: 5px 9px; font-size: 0.74rem; cursor: pointer; text-decoration: none; white-space: nowrap; display: inline-block;
     }
-    .mini.bahaya { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.08); }
-    .langkah { font-size: 0.8rem; color: #cbd5e1; padding-left: 18px; margin: 6px 0 10px; }
+    .mini.bahaya { color: #b3261e; border-color: rgba(179, 38, 30, 0.35); background: rgba(179, 38, 30, 0.06); }
+    .mini.penuh { display: block; width: 100%; text-align: center; padding: 9px; margin-top: 8px; font-size: 0.8rem; }
+    .langkah { font-size: 0.8rem; color: #3b4a41; padding-left: 18px; margin: 6px 0 10px; }
     .langkah li { margin-bottom: 3px; }
+    .adm-sel { width: 100%; padding: 7px 10px; border: 1px solid rgba(76, 175, 122, 0.28); border-radius: 5px; background: #fbfdfc; color: var(--text-main); font-size: 0.82rem; margin-bottom: 6px; }
 
-    .status-line { font-size: 0.78rem; padding: 6px 10px; border-radius: 5px; margin-bottom: 10px; background: rgba(34, 197, 94, 0.1); color: var(--accent-green-soft); }
-    .status-line.perbarui { background: rgba(234, 179, 8, 0.12); color: var(--primary); }
-    .picker-row { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; cursor: pointer; }
+    .tb-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-green); background: #ffffff; color: var(--green); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--grad); color: #ffffff; border-color: transparent; }
+
+    .status-line { font-size: 0.78rem; padding: 6px 10px; border-radius: 5px; margin-bottom: 10px; background: rgba(76, 175, 122, 0.1); color: var(--green); }
+    .status-line.perbarui { background: rgba(201, 162, 39, 0.14); color: var(--gold-text); }
+    .foto-prev { max-height: 150px; width: auto; max-width: 100%; display: block; margin: 8px 0 0; border-radius: 6px; background: #eef3f0; object-fit: contain; }
+    .picker-row { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border-green); font-size: 0.82rem; cursor: pointer; }
     .picker-row input { width: auto; flex: none; }
-    .picker-row .th { width: 44px; height: 44px; flex: none; border-radius: 5px; overflow: hidden; background: #060c08; }
+    .picker-row .th { width: 44px; height: 44px; flex: none; border-radius: 5px; overflow: hidden; background: #eef3f0; }
     .picker-row .th img { width: 100%; height: 100%; max-height: none; object-fit: cover; margin: 0; border-radius: 0; }
     .picker-row .kt { flex: 1; min-width: 0; }
     .picker-row .kt b { font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .picker-row .kt small { color: var(--text-muted); font-size: 0.72rem; }
     .hidden { display: none !important; }
     .toast {
-      position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 300; background: rgba(34, 197, 94, 0.96);
-      color: #04210f; padding: 8px 16px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; max-width: 88vw; text-align: center;
+      position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 300; background: rgba(47, 111, 78, 0.96);
+      color: #ffffff; padding: 8px 16px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; max-width: 88vw; text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
     }
-    .toast.err { background: rgba(248, 113, 113, 0.96); color: #2b0a0a; }
+    .toast.err { background: rgba(179, 38, 30, 0.96); }
   </style>
 </head>
 <body>
@@ -485,10 +553,15 @@
       <div class="header-top">
         <div class="brand">
           <h1>Pasar ToFarmer</h1>
-          <p>Rekomendasi barang pilihan — transaksi langsung di toko asli Shopee</p>
+          <p>Rekomendasi barang pilihan — beli lewat Shopee atau langsung dari petani</p>
         </div>
-        <div class="search-box">
-          <input type="text" id="searchInput" placeholder="Cari barang atau catatan kurasi..." />
+        <nav class="nav-mini" aria-label="Pintasan ToFarmer">
+          <a class="icon-link" href="https://www.tofarmer.xyz" title="Beranda ToFarmer">🏠<span>Beranda</span></a>
+          <a class="icon-link" href="https://www.tofarmer.xyz/html/fitur-ilmu.html" title="Fitur &amp; Ilmu">📚<span>Fitur</span></a>
+        </nav>
+        <span class="hdr-break"></span>
+        <div class="search-box" id="searchBox">
+          <input type="text" id="searchInput" placeholder="Cari barang…" title="Cari barang, penjual, atau catatan kurasi" />
         </div>
         <div class="auth" id="authBox"></div>
       </div>
@@ -498,7 +571,7 @@
 
   <div class="info-banner">
     <div class="container">
-      <span>ℹ️ Halaman ini murni direktori kurasi non-afiliasi. Klik <b>Beli</b> untuk menuju halaman toko asli. Harga bisa berubah — selalu cek di Shopee.</span>
+      <span>ℹ️ Direktori kurasi komunitas, non-afiliasi. Barang Shopee: klik <b>Beli</b> menuju toko asli. Barang petani: <b>pesan via WA</b> langsung ke penjual. Harga bisa berubah — selalu cek ulang.</span>
       <span id="itemCount">0 produk ditampilkan</span>
     </div>
   </div>
@@ -516,37 +589,40 @@
     <div class="modal">
       <button class="modal-close" onclick="closeModal('detailModal')">&times;</button>
       <img id="modalImg" src="" alt="" referrerpolicy="no-referrer" />
-      <span id="modalCat" style="font-size:0.75rem; color:#eab308; font-weight:600;"></span>
-      <h2 id="modalTitle" style="font-size:1.1rem; margin:4px 0 8px;"></h2>
-      <p id="modalPrice" style="font-size:1.15rem; font-weight:700; color:#eab308; margin-bottom:4px;"></p>
-      <p id="modalStore" style="font-size:0.8rem; color:#84a98c; margin-bottom:2px;"></p>
+      <span id="modalCat" class="m-cat"></span>
+      <h2 id="modalTitle" class="m-title"></h2>
+      <p id="modalPrice" class="m-price"></p>
+      <p id="modalStore" class="m-store"></p>
       <p id="modalOwner" class="owner-line" style="margin-bottom:12px;"></p>
-      <div style="background:rgba(7,14,10,0.65); border-left:3px solid #eab308; padding:10px; border-radius:4px; margin-bottom:16px;">
-        <strong style="font-size:0.8rem; color:#eab308; display:block; margin-bottom:4px;">Catatan Kurasi:</strong>
-        <p id="modalNote" style="font-size:0.86rem; color:#e2e8f0;"></p>
+      <div class="m-note">
+        <strong>Catatan Kurasi:</strong>
+        <p id="modalNote"></p>
       </div>
-      <a id="modalLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-shopee" style="width:100%; padding:11px; font-size:0.92rem;">
-        Beli
-      </a>
-      <p class="sub-note" style="margin-top:6px;">Diarahkan ke Shopee</p>
+      <a id="modalLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-shopee" style="width:100%; padding:11px; font-size:0.92rem;">Beli</a>
+      <p class="sub-note" id="modalSub" style="margin-top:6px;">Diarahkan ke Shopee</p>
     </div>
   </div>
 
-  <!-- Modal Tambah Kurasi: tempel link / data bookmarklet → pratinjau → simpan -->
+  <!-- Modal Tambah Kurasi -->
   <div class="modal-backdrop" id="tambahModal">
     <div class="modal lebar">
       <button class="modal-close" onclick="closeModal('tambahModal')">&times;</button>
-      <h3 style="color:#eab308; margin-bottom:6px;">Tambah Kurasi dari Shopee</h3>
+      <h3 class="mh">Tambah Kurasi</h3>
+
+      <div class="tb-tabs" id="tbTabs">
+        <button type="button" class="tab-btn active" id="tabShopee">🛒 Dari Shopee</button>
+        <button type="button" class="tab-btn" id="tabWa">🌾 Jual langsung (WhatsApp)</button>
+      </div>
 
       <div id="tbStep1">
-        <p style="font-size:0.78rem; color:#84a98c; margin-bottom:10px;">
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
           Tempel <b>link produk</b> atau <b>link toko</b> Shopee, atau teks hasil bookmarklet <i>“Ambil ke Pasar”</i>
           (cara pasangnya ada di menu ⚙ Kelola). Setelah dibaca, kamu bisa memeriksa dan mengubah datanya sebelum disimpan.
         </p>
         <div class="form-group">
           <textarea id="inTempel" rows="3" placeholder="https://shopee.co.id/Nama-Produk-i.123.456  atau teks dari bookmarklet"></textarea>
         </div>
-        <button type="button" class="btn-shopee" id="btnBaca" style="width:100%; border:none; cursor:pointer; padding:10px;">Baca</button>
+        <button type="button" class="btn-shopee" id="btnBaca" style="width:100%; padding:10px;">Baca</button>
       </div>
 
       <form id="tbProduk" class="hidden">
@@ -558,7 +634,7 @@
         <div class="form-group"><label>URL Gambar (host gambar Shopee)</label><input type="url" id="inImage" placeholder="https://down-id.img.susercontent.com/file/..." /></div>
         <div class="form-group"><label>Catatan Kurasi</label><textarea id="inNote" rows="2" maxlength="300" placeholder="Kenapa barang ini layak dipilih?"></textarea></div>
         <p class="sub-note" id="inLinkInfo" style="text-align:left; margin-bottom:10px; word-break:break-all;"></p>
-        <button type="submit" class="btn-shopee" id="btnSimpanProduk" style="width:100%; border:none; cursor:pointer; padding:10px;">Simpan ke Pasar</button>
+        <button type="submit" class="btn-shopee" id="btnSimpanProduk" style="width:100%; padding:10px;">Simpan ke Pasar</button>
       </form>
 
       <div id="tbPilih" class="hidden">
@@ -571,7 +647,7 @@
         <label style="display:flex; gap:8px; align-items:center; font-size:0.8rem; margin-bottom:12px; cursor:pointer;">
           <input type="checkbox" id="pickToko" checked style="width:auto;" /> Simpan juga toko ini ke “Toko pilihan”
         </label>
-        <button type="button" class="btn-shopee" id="btnSimpanPilih" style="width:100%; border:none; cursor:pointer; padding:10px;">Simpan yang dipilih</button>
+        <button type="button" class="btn-shopee" id="btnSimpanPilih" style="width:100%; padding:10px;">Simpan yang dipilih</button>
       </div>
 
       <form id="tbToko" class="hidden">
@@ -579,7 +655,32 @@
         <div class="form-group"><label>Nama Toko</label><input type="text" id="inTokoNama" required maxlength="80" /></div>
         <div class="form-group"><label>Catatan Kurasi</label><textarea id="inTokoNote" rows="2" maxlength="300" placeholder="Kenapa toko ini layak dipilih?"></textarea></div>
         <p class="sub-note" id="inTokoLink" style="text-align:left; margin-bottom:10px; word-break:break-all;"></p>
-        <button type="submit" class="btn-shopee" style="width:100%; border:none; cursor:pointer; padding:10px;">Simpan toko</button>
+        <button type="submit" class="btn-shopee" style="width:100%; padding:10px;">Simpan toko</button>
+      </form>
+
+      <form id="tbWa" class="hidden">
+        <div class="status-line">Untuk barang yang kamu jual sendiri. Pengunjung yang menekan <b>Pesan via WA</b> langsung diarahkan ke WhatsApp-mu.</div>
+        <div class="form-group"><label>Nama Barang</label><input type="text" id="waTitle" required maxlength="200" placeholder="Contoh: Kopi Menoreh Robusta 250 gr" /></div>
+        <div class="form-group"><label>Harga</label><input type="text" id="waPrice" maxlength="40" placeholder="Contoh: Rp 35.000 / bungkus" /></div>
+        <div class="form-group"><label>Nama Penjual / Kebun</label><input type="text" id="waStore" maxlength="80" placeholder="Kosongkan untuk memakai username-mu" /></div>
+        <div class="form-group"><label>Kategori</label><input type="text" id="waCategory" list="dlKategori" maxlength="40" placeholder="Contoh: Hasil Kebun / Olahan / Bibit" /></div>
+        <div class="form-group"><label>Keterangan</label><textarea id="waNote" rows="2" maxlength="300" placeholder="Stok, cara kirim atau antar, area jangkauan…"></textarea></div>
+        <div class="form-group">
+          <label>Foto Barang</label>
+          <input type="file" id="waFoto" accept="image/*" />
+          <span class="bantu">Otomatis dikecilkan (maks. 900 px) agar ringan.</span>
+          <img id="waFotoPrev" class="foto-prev hidden" alt="Pratinjau foto" />
+        </div>
+        <div class="form-group">
+          <label>Nomor WhatsApp Penjual</label>
+          <input type="tel" id="waNomor" required maxlength="20" placeholder="Contoh: 0812-3456-7890" />
+          <span class="bantu">Nomor ini terlihat oleh pengunjung yang menekan tombol pesan.</span>
+        </div>
+        <div class="form-group">
+          <label>Pesan Awal ke WhatsApp (opsional)</label>
+          <textarea id="waPesan" rows="2" maxlength="300" placeholder="Kosongkan untuk pesan bawaan. Boleh memakai {produk} dan {harga}."></textarea>
+        </div>
+        <button type="submit" class="btn-shopee" id="btnSimpanWa" style="width:100%; padding:10px;">Simpan ke Pasar</button>
       </form>
     </div>
   </div>
@@ -588,7 +689,7 @@
   <div class="modal-backdrop" id="kelolaModal">
     <div class="modal lebar">
       <button class="modal-close" onclick="closeModal('kelolaModal')">&times;</button>
-      <h3 style="color:#eab308; margin-bottom:10px;">⚙ Kelola Kurasiku</h3>
+      <h3 class="mh">⚙ Kelola Kurasiku</h3>
       <div id="kelolaBody"></div>
     </div>
   </div>
@@ -597,20 +698,47 @@
   <div class="modal-backdrop" id="ubahModal">
     <div class="modal">
       <button class="modal-close" onclick="closeModal('ubahModal')">&times;</button>
-      <h3 style="color:#eab308; margin-bottom:10px;">Ubah kurasi</h3>
+      <h3 class="mh">Ubah kurasi</h3>
+      <p class="owner-line" id="ubOwner" style="margin-bottom:8px;"></p>
       <form id="ubahForm">
         <input type="hidden" id="ubId" />
         <div class="form-group"><label>Nama Produk</label><input type="text" id="ubTitle" required maxlength="200" /></div>
         <div class="form-group"><label>Harga</label><input type="text" id="ubPrice" maxlength="40" /></div>
+        <div class="form-group"><label id="ubStoreLabel">Nama Toko / Penjual</label><input type="text" id="ubStore" maxlength="80" /></div>
         <div class="form-group"><label>Kategori</label><input type="text" id="ubCategory" list="dlKategori" maxlength="40" /></div>
-        <div class="form-group"><label>Catatan Kurasi</label><textarea id="ubNote" rows="3" maxlength="300"></textarea></div>
-        <button type="submit" class="btn-shopee" style="width:100%; border:none; cursor:pointer; padding:10px;">Simpan perubahan</button>
+        <div class="form-group"><label>Catatan / Keterangan</label><textarea id="ubNote" rows="3" maxlength="300"></textarea></div>
+        <div id="ubWaBox" class="hidden">
+          <div class="form-group">
+            <label>Ganti Foto (opsional)</label>
+            <input type="file" id="ubFoto" accept="image/*" />
+            <img id="ubFotoPrev" class="foto-prev hidden" alt="Foto produk" />
+          </div>
+          <div class="form-group"><label>Nomor WhatsApp Penjual</label><input type="tel" id="ubWaNomor" maxlength="20" /></div>
+          <div class="form-group"><label>Pesan Awal ke WhatsApp</label><textarea id="ubWaPesan" rows="2" maxlength="300" placeholder="Boleh memakai {produk} dan {harga}."></textarea></div>
+        </div>
+        <button type="submit" class="btn-shopee" id="btnUbahSimpan" style="width:100%; padding:10px;">Simpan perubahan</button>
+        <button type="button" class="mini bahaya penuh" id="btnUbahHapus">Hapus produk ini</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Ubah Toko -->
+  <div class="modal-backdrop" id="ubahTokoModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('ubahTokoModal')">&times;</button>
+      <h3 class="mh">Ubah toko pilihan</h3>
+      <p class="owner-line" id="utOwner" style="margin-bottom:8px;"></p>
+      <form id="ubahTokoForm">
+        <input type="hidden" id="utId" />
+        <div class="form-group"><label>Nama Toko</label><input type="text" id="utNama" required maxlength="80" /></div>
+        <div class="form-group"><label>Catatan Kurasi</label><textarea id="utNote" rows="3" maxlength="300"></textarea></div>
+        <button type="submit" class="btn-shopee" style="width:100%; padding:10px;">Simpan perubahan</button>
+        <button type="button" class="mini bahaya penuh" id="btnUtHapus">Hapus toko ini</button>
       </form>
     </div>
   </div>
 
   <datalist id="dlKategori"></datalist>
-  <button class="fab-curator" id="fabTambah">+ Kurasi Baru</button>
 
   <script>
     const sb = supabase.createClient(
@@ -621,12 +749,16 @@
     const HARI_BASI = 7;
     const HOST_SHOPEE = /^(www\.)?shopee\.co\.id$|^s\.shopee\.co\.id$|^shope\.ee$|^(id\.)?shp\.ee$/i;
     const RESERVED = ['search', 'cart', 'user', 'buyer', 'mall', 'm', 'shopee-mall', 'flash_sale', 'daily_discover', 'find_similar_products'];
+    const PESAN_WA_BAWAAN = 'Halo, saya tertarik dengan {produk} ({harga}) yang saya lihat di Pasar ToFarmer. Apakah masih tersedia?';
 
     const PESAN = {
       sesi_tidak_valid: 'Sesi berakhir. Masuk lagi dulu.', network: 'Jaringan bermasalah. Coba lagi.',
       pin_publik: 'PIN akunmu masih termasuk PIN umum. Ganti dulu di Pengaturan Profil.',
       link_tidak_valid: 'Link bukan dari Shopee (shopee.co.id, shope.ee, atau shp.ee).',
       judul_kosong: 'Nama produk minimal 3 huruf.', nama_kosong: 'Nama toko minimal 2 huruf.',
+      wa_tidak_valid: 'Nomor WhatsApp tidak valid. Contoh: 0812-3456-7890.',
+      foto_terlalu_besar: 'Foto terlalu besar. Coba foto lain.', foto_tidak_valid: 'Foto tidak valid (harus JPEG atau WebP).',
+      batas_foto: 'Batas 300 foto per kurator sudah tercapai.',
       batas_produk: 'Batas 200 produk per kurator sudah tercapai.', batas_toko: 'Batas 30 toko per kurator sudah tercapai.',
       bukan_pemilik: 'Ini bukan kurasimu.', not_found: 'Data tidak ditemukan.',
       unknown_action: 'Server belum diperbarui (tof-pasar perlu di-deploy ulang).'
@@ -649,7 +781,8 @@
       const el = document.createElement('div'); el.className = 'toast' + (err ? ' err' : ''); el.textContent = t;
       document.body.appendChild(el); setTimeout(() => el.remove(), 3200);
     }
-    const basi = p => (Date.now() - new Date(p.harga_diambil_at).getTime()) > HARI_BASI * 86400000;
+    // Harga Shopee bisa basi; barang petani diatur sendiri oleh penjualnya
+    const basi = p => p.jenis !== 'wa' && (Date.now() - new Date(p.harga_diambil_at).getTime()) > HARI_BASI * 86400000;
     const imgTag = (src, alt) => src
       ? '<img class="pimg" src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy" referrerpolicy="no-referrer" />'
       : '<div class="no-img">🛒</div>';
@@ -660,6 +793,15 @@
         const d = document.createElement('div'); d.className = 'no-img'; d.textContent = '🛒'; t.replaceWith(d);
       }
     }, true);
+
+    // Tombol beli: barang Shopee → halaman Shopee; barang petani → WhatsApp penjual dengan pesan awal
+    function waLink(p) {
+      const nomor = String(p.wa_nomor || '').replace(/\D/g, '');
+      const teks = String(p.wa_pesan || PESAN_WA_BAWAAN)
+        .replace(/\{produk\}/g, p.title || '').replace(/\{harga\}/g, p.price_text || '-');
+      return 'https://wa.me/' + nomor + '?text=' + encodeURIComponent(teks);
+    }
+    const beliHref = p => p.jenis === 'wa' ? waLink(p) : cleanShopeeUrl(p.url);
 
     // ── Sesi (sama dengan ToFarmer Tube) ──
     function sesi() {
@@ -695,7 +837,7 @@
 
     // ── Data ──
     let PRODUK = [], TOKO = [], adminPasar = false;
-    let activeCategory = 'Semua', modeSaya = false, searchQuery = '';
+    let activeCategory = 'Semua', mode = 'semua', searchQuery = '', admFilter = '';
 
     async function muat() {
       const [a, b] = await Promise.all([
@@ -708,6 +850,12 @@
     const saya = () => PRODUK.filter(p => String(p.owner_profile_id) === myId());
     const tokoSaya = () => TOKO.filter(t => String(t.owner_profile_id) === myId());
     const getP = id => PRODUK.find(p => String(p.id) === String(id));
+    const getT = id => TOKO.find(t => String(t.id) === String(id));
+    const bolehKelola = o => Boolean(o && (String(o.owner_profile_id) === myId() || adminPasar));
+    async function segarkan() {
+      await muat(); renderCategories(); renderToko(); renderProducts();
+      if ($('kelolaModal').classList.contains('open')) renderKelola();
+    }
 
     function cleanShopeeUrl(rawUrl) {
       try {
@@ -747,57 +895,57 @@
       } catch (e) { return null; }
     }
 
-    // ── Tampilan: kategori, toko, produk ──
+    // ── Tampilan: tombol atas, kategori, toko, produk ──
     function renderAuth() {
+      const tambah = '<button class="chip-btn utama" id="btnTambah">＋ Kurasi<span class="hide-sm"> Baru</span></button>';
       $('authBox').innerHTML = masuk()
-        ? '<button class="chip-btn" id="btnKelola">⚙ Kelola · @' + esc(uname) + '</button>'
-        : '<button class="chip-btn" id="btnMasuk">Masuk</button>';
+        ? tambah + '<button class="chip-btn" id="btnKelola">⚙ Kelola' + (adminPasar ? ' 🛡' : '') + '<span class="hide-sm"> · @' + esc(uname) + '</span></button>'
+        : tambah + '<button class="chip-btn" id="btnMasuk">Masuk</button>';
+      $('btnTambah').onclick = () => bukaTambah();
       if ($('btnKelola')) $('btnKelola').onclick = bukaKelola;
       if ($('btnMasuk')) $('btnMasuk').onclick = keLogin;
     }
 
+    const pill = (label, aktif, md, cat) =>
+      '<button class="filter-btn' + (aktif ? ' active' : '') + '" data-mode="' + md + '" data-cat="' + esc(cat || '') + '">' + esc(label) + '</button>';
+
     function renderCategories() {
-      const categoryBar = $('categoryBar');
-      const categories = ['Semua', ...new Set(PRODUK.map(p => p.category).filter(Boolean))];
-      categoryBar.innerHTML =
-        categories.slice(0, 1).map(cat => pill(cat, cat === activeCategory && !modeSaya, '')).join('') +
-        (masuk() ? pill('⭐ Kurasi Saya', modeSaya, 'saya') : '') +
-        categories.slice(1).map(cat => pill(cat, cat === activeCategory && !modeSaya, cat)).join('');
+      const cats = [...new Set(PRODUK.map(p => p.category).filter(Boolean))];
+      const adaWa = PRODUK.some(p => p.jenis === 'wa');
+      $('categoryBar').innerHTML =
+        pill('Semua', mode === 'semua' && activeCategory === 'Semua', 'semua', 'Semua') +
+        (masuk() ? pill('⭐ Kurasi Saya', mode === 'saya', 'saya', '') : '') +
+        (adaWa ? pill('🌾 Langsung Petani', mode === 'wa', 'wa', '') : '') +
+        cats.map(c => pill(c, mode === 'semua' && activeCategory === c, 'cat', c)).join('');
     }
-    const pill = (label, aktif, data) =>
-      '<button class="filter-btn' + (aktif ? ' active' : '') + '" data-cat="' + esc(data || label) + '" data-saya="' + (data === 'saya' ? '1' : '') + '">' + esc(label) + '</button>';
 
     $('categoryBar').addEventListener('click', e => {
       const b = e.target.closest('.filter-btn'); if (!b) return;
-      if (b.dataset.saya) { modeSaya = true; activeCategory = 'Semua'; }
-      else { modeSaya = false; activeCategory = b.dataset.cat; }
+      if (b.dataset.mode === 'cat') { mode = 'semua'; activeCategory = b.dataset.cat; }
+      else { mode = b.dataset.mode; activeCategory = 'Semua'; }
       renderCategories(); renderToko(); renderProducts();
     });
 
     function renderToko() {
-      const tampil = !modeSaya && activeCategory === 'Semua' && !searchQuery && TOKO.length > 0;
+      const tampil = mode === 'semua' && activeCategory === 'Semua' && !searchQuery && TOKO.length > 0;
       $('tokoWrap').classList.toggle('hidden', !tampil);
       if (!tampil) return;
       $('tokoStrip').innerHTML = TOKO.map(t => {
         const mod = adminPasar && String(t.owner_profile_id) !== myId()
-          ? '<button class="modbtn" data-modtoko="' + esc(t.id) + '" title="Moderasi (kurator utama)">🛡</button>' : '';
+          ? '<button class="modbtn" data-modtoko="' + esc(t.id) + '" title="Kelola (kurator global)">🛡</button>' : '';
         return '<div class="toko-card">' + mod + '<b>' + esc(t.nama) + '</b><small>' + esc(t.note || 'Toko pilihan komunitas ToFarmer') + '</small>' +
           '<a class="btn-shopee" style="padding:6px 10px; font-size:0.78rem;" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Kunjungi toko</a>' +
           '<div class="owner-line">oleh @' + esc(t.owner_username) + '</div></div>';
       }).join('');
     }
-    $('tokoStrip').addEventListener('click', async e => {
-      const b = e.target.closest('[data-modtoko]'); if (!b) return;
-      if (!confirm('Hapus toko ini dari Pasar (moderasi)?')) return;
-      const r = await pasar('hapus_toko', { id: b.dataset.modtoko });
-      if (!r.ok) return toast(pesan(r), true);
-      toast('Toko dihapus.'); await muat(); renderToko();
+    $('tokoStrip').addEventListener('click', e => {
+      const b = e.target.closest('[data-modtoko]'); if (b) openUbahToko(b.dataset.modtoko);
     });
 
     function renderProducts() {
       const grid = $('productGrid');
       const countEl = $('itemCount');
-      const base = modeSaya ? saya() : PRODUK;
+      const base = mode === 'saya' ? saya() : mode === 'wa' ? PRODUK.filter(p => p.jenis === 'wa') : PRODUK;
       const q = searchQuery.toLowerCase();
 
       const filtered = base.filter(item => {
@@ -812,38 +960,40 @@
       countEl.textContent = `${filtered.length} produk ditampilkan`;
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="empty-state">${modeSaya
-          ? 'Kamu belum punya kurasi. Klik “+ Kurasi Baru” untuk menambahkan.'
+        grid.innerHTML = `<div class="empty-state">${mode === 'saya'
+          ? 'Kamu belum punya kurasi. Klik “＋ Kurasi Baru” untuk menambahkan.'
           : (PRODUK.length ? 'Tidak ada barang kurasi yang cocok dengan pencarianmu.' : 'Belum ada produk kurasi.')}</div>`;
         return;
       }
 
       grid.innerHTML = filtered.map(item => {
+        const wa = item.jenis === 'wa';
         const mod = adminPasar && String(item.owner_profile_id) !== myId()
-          ? '<button class="modbtn" data-mod="' + esc(item.id) + '" title="Moderasi (kurator utama)">🛡</button>' : '';
+          ? '<button class="modbtn" data-mod="' + esc(item.id) + '" title="Kelola (kurator global)">🛡</button>' : '';
         return `
           <article class="card">
             <div class="thumb-wrap" data-open="${esc(item.id)}">
               ${imgTag(item.image, item.title)}
               <span class="cat-badge">${esc(item.category)}</span>
+              ${wa ? '<span class="jenis-badge">🌾 Langsung dari petani</span>' : ''}
               ${mod}
             </div>
             <div class="card-body">
               <h2 class="product-title" data-open="${esc(item.id)}">${esc(item.title)}</h2>
-              <p class="curator-note">${esc(item.note || 'Pilihan kurator ToFarmer')}</p>
+              <p class="curator-note">${esc(item.note || (wa ? 'Dijual langsung oleh petani' : 'Pilihan kurator ToFarmer'))}</p>
               <div class="price-row">
-                <span class="price">${esc(item.price_text || 'Cek harga di Shopee')}</span>
-                <span class="store-name">Toko: ${esc(item.store || '-')}</span>
-                <span class="store-name${basi(item) ? ' basi' : ''}">Harga dicek ${esc(waktu(item.harga_diambil_at))}</span>
+                <span class="price">${esc(item.price_text || (wa ? 'Tanyakan harga via WA' : 'Cek harga di Shopee'))}</span>
+                <span class="store-name">${wa ? 'Penjual' : 'Toko'}: ${esc(item.store || '-')}</span>
+                <span class="store-name${basi(item) ? ' basi' : ''}">${wa ? 'Diperbarui' : 'Harga dicek'} ${esc(waktu(item.harga_diambil_at))}</span>
               </div>
               <div class="action-wrap">
                 <div class="btn-group">
-                  <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" class="btn-shopee">
-                    Beli
+                  <a href="${esc(beliHref(item))}" target="_blank" rel="noopener noreferrer" class="btn-shopee${wa ? ' btn-wa' : ''}">
+                    ${wa ? '💬 Pesan via WA' : 'Beli'}
                   </a>
                   <button class="btn-detail" data-open="${esc(item.id)}" title="Lihat catatan kurasi">Detail</button>
                 </div>
-                <span class="sub-note">Diarahkan ke Shopee</span>
+                <span class="sub-note">${wa ? 'Diarahkan ke WhatsApp penjual' : 'Diarahkan ke Shopee'}</span>
               </div>
             </div>
           </article>
@@ -851,16 +1001,9 @@
       }).join('');
     }
 
-    $('productGrid').addEventListener('click', async e => {
+    $('productGrid').addEventListener('click', e => {
       const mod = e.target.closest('[data-mod]');
-      if (mod) {
-        e.stopPropagation();
-        if (!confirm('Hapus produk ini dari Pasar (moderasi)?')) return;
-        const r = await pasar('hapus_produk', { id: mod.dataset.mod });
-        if (!r.ok) return toast(pesan(r), true);
-        toast('Produk dihapus.'); await muat(); renderCategories(); renderProducts();
-        return;
-      }
+      if (mod) { e.stopPropagation(); return openUbah(mod.dataset.mod); }
       const op = e.target.closest('[data-open]');
       if (op) openDetail(op.dataset.open);
     });
@@ -868,17 +1011,22 @@
     function openDetail(id) {
       const item = getP(id);
       if (!item) return;
+      const wa = item.jenis === 'wa';
       const im = $('modalImg');
       im.style.display = item.image ? '' : 'none';
       im.src = item.image || '';
       im.alt = item.title;
       $('modalCat').textContent = item.category;
       $('modalTitle').textContent = item.title;
-      $('modalPrice').textContent = item.price_text || 'Cek harga di Shopee';
-      $('modalStore').textContent = `Penjual asli: ${item.store || '-'}`;
-      $('modalOwner').textContent = `Dikurasi oleh @${item.owner_username} · harga dicek ${waktu(item.harga_diambil_at)}`;
-      $('modalNote').textContent = item.note || 'Pilihan kurator ToFarmer';
-      $('modalLink').href = cleanShopeeUrl(item.url);
+      $('modalPrice').textContent = item.price_text || (wa ? 'Tanyakan harga via WA' : 'Cek harga di Shopee');
+      $('modalStore').textContent = `${wa ? 'Penjual' : 'Penjual asli'}: ${item.store || '-'}`;
+      $('modalOwner').textContent = `Dikurasi oleh @${item.owner_username} · ${wa ? 'diperbarui' : 'harga dicek'} ${waktu(item.harga_diambil_at)}`;
+      $('modalNote').textContent = item.note || (wa ? 'Dijual langsung oleh petani' : 'Pilihan kurator ToFarmer');
+      const a = $('modalLink');
+      a.href = beliHref(item);
+      a.textContent = wa ? '💬 Pesan via WhatsApp' : 'Beli';
+      a.classList.toggle('btn-wa', wa);
+      $('modalSub').textContent = wa ? 'Diarahkan ke WhatsApp penjual' : 'Diarahkan ke Shopee';
       openModal('detailModal');
     }
 
@@ -887,17 +1035,50 @@
 
     $('searchInput').addEventListener('input', e => {
       searchQuery = e.target.value;
+      $('searchBox').classList.toggle('terisi', Boolean(searchQuery.trim()));
       renderToko(); renderProducts();
     });
     window.addEventListener('click', e => {
       if (e.target.classList.contains('modal-backdrop')) e.target.classList.remove('open');
     });
 
+    // ── Foto produk petani: dikecilkan di perangkat sebelum diunggah ──
+    function kompresFoto(file, maxSisi = 900) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file), im = new Image();
+        im.onload = () => {
+          URL.revokeObjectURL(url);
+          const k = Math.min(1, maxSisi / Math.max(im.naturalWidth, im.naturalHeight));
+          const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+          let q = 0.82, data = c.toDataURL('image/jpeg', q);
+          while (data.length * 0.75 > 250000 && q > 0.45) { q -= 0.08; data = c.toDataURL('image/jpeg', q); }
+          if (data.length * 0.75 > 300000) return reject(new Error('besar'));
+          resolve(data);
+        };
+        im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('baca')); };
+        im.src = url;
+      });
+    }
+    let fotoWa = null, fotoUbah = null;
+    async function pilihFoto(input, prev, simpan) {
+      const f = input.files && input.files[0]; if (!f) return;
+      if (!/^image\//.test(f.type)) { toast('Pilih berkas gambar.', true); input.value = ''; return; }
+      try { const d = await kompresFoto(f); simpan(d); prev.src = d; prev.classList.remove('hidden'); }
+      catch (e) { toast('Foto tidak bisa diproses. Coba foto lain.', true); input.value = ''; simpan(null); prev.classList.add('hidden'); }
+    }
+    $('waFoto').onchange = () => pilihFoto($('waFoto'), $('waFotoPrev'), d => { fotoWa = d; });
+    $('ubFoto').onchange = () => pilihFoto($('ubFoto'), $('ubFotoPrev'), d => { fotoUbah = d; });
+
     // ── Tambah kurasi ──
     let tmpToko = null;   // data halaman toko dari bookmarklet (untuk pemilih produk)
 
     function tampilTambah(bagian) {
-      ['tbStep1', 'tbProduk', 'tbPilih', 'tbToko'].forEach(id => $(id).classList.toggle('hidden', id !== bagian));
+      ['tbStep1', 'tbProduk', 'tbPilih', 'tbToko', 'tbWa'].forEach(id => $(id).classList.toggle('hidden', id !== bagian));
+      $('tbTabs').classList.toggle('hidden', !(bagian === 'tbStep1' || bagian === 'tbWa'));
+      $('tabShopee').classList.toggle('active', bagian !== 'tbWa');
+      $('tabWa').classList.toggle('active', bagian === 'tbWa');
     }
     function bukaTambah(payload) {
       if (!masuk()) return keLogin();
@@ -906,7 +1087,9 @@
       openModal('tambahModal');
       if (payload) prosesMasukan(payload);
     }
-    $('fabTambah').onclick = () => bukaTambah();
+    $('tabShopee').onclick = () => tampilTambah('tbStep1');
+    $('tabWa').onclick = bukaFormWa;
+
     $('btnBaca').onclick = () => {
       const t = $('inTempel').value.trim();
       if (!t) return;
@@ -964,8 +1147,7 @@
       if (!r.ok) return toast(pesan(r), true);
       toast(r.diperbarui ? 'Produk diperbarui ✅' : 'Produk ditambahkan ✅');
       closeModal('tambahModal');
-      await muat(); renderCategories(); renderToko(); renderProducts();
-      if ($('kelolaModal').classList.contains('open')) renderKelola();
+      await segarkan();
     });
 
     function tampilPilih(p) {
@@ -1004,8 +1186,7 @@
       if (!r.ok) return toast(pesan(r), true);
       toast(r.baru + ' baru, ' + r.diperbarui + ' diperbarui' + (r.gagal ? ', ' + r.gagal + ' gagal' : '') + ' ✅');
       closeModal('tambahModal');
-      await muat(); renderCategories(); renderToko(); renderProducts();
-      if ($('kelolaModal').classList.contains('open')) renderKelola();
+      await segarkan();
     };
 
     function tampilToko(p) {
@@ -1022,8 +1203,42 @@
       const r = await pasar('tambah_toko', { data: { url: $('inTokoLink').dataset.url, nama: $('inTokoNama').value, note: $('inTokoNote').value } });
       if (!r.ok) return toast(pesan(r), true);
       toast('Toko disimpan ✅'); closeModal('tambahModal');
-      await muat(); renderToko();
-      if ($('kelolaModal').classList.contains('open')) renderKelola();
+      await segarkan();
+    });
+
+    // Jual langsung (WhatsApp)
+    function nomorTerakhir() {
+      const p = saya().find(x => x.jenis === 'wa' && x.wa_nomor);
+      if (p) return '0' + String(p.wa_nomor).slice(2);
+      try { return localStorage.getItem('pasar_wa_nomor') || ''; } catch (e) { return ''; }
+    }
+    function bukaFormWa() {
+      if (!masuk()) return keLogin();
+      ['waTitle', 'waPrice', 'waStore', 'waCategory', 'waNote', 'waPesan'].forEach(id => { $(id).value = ''; });
+      $('waNomor').value = nomorTerakhir();
+      $('waFoto').value = ''; fotoWa = null; $('waFotoPrev').classList.add('hidden');
+      tampilTambah('tbWa');
+    }
+    $('tbWa').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = $('btnSimpanWa'); btn.disabled = true; btn.textContent = 'Menyimpan…';
+      try {
+        let image = '';
+        if (fotoWa) {
+          const u = await pasar('unggah_foto', { image_base64: fotoWa });
+          if (!u.ok) return toast(pesan(u), true);
+          image = u.url;
+        }
+        const r = await pasar('tambah_produk_wa', { data: {
+          title: $('waTitle').value, price_text: $('waPrice').value, store: $('waStore').value, category: $('waCategory').value,
+          note: $('waNote').value, image, wa_nomor: $('waNomor').value, wa_pesan: $('waPesan').value
+        } });
+        if (!r.ok) return toast(pesan(r), true);
+        try { localStorage.setItem('pasar_wa_nomor', $('waNomor').value.trim()); } catch (er) {}
+        toast('Barang ditambahkan ✅');
+        closeModal('tambahModal');
+        await segarkan();
+      } finally { btn.disabled = false; btn.textContent = 'Simpan ke Pasar'; }
     });
 
     // ── Bookmarklet "Ambil ke Pasar": berjalan di tab Shopee milik pengguna, hanya MEMBACA halaman yang sedang dibuka,
@@ -1089,35 +1304,62 @@
       if (!masuk()) return keLogin();
       renderKelola(); openModal('kelolaModal');
     }
+
+    function barisProduk(p) {
+      const wa = p.jenis === 'wa', punyaku = String(p.owner_profile_id) === myId();
+      return '<div class="kl-row"><div class="th">' + imgTag(p.image, p.title) + '</div>' +
+        '<div class="kt"><b>' + (wa ? '🌾 ' : '🛒 ') + esc(p.title) + '</b><small>' + esc(p.price_text || 'harga kosong') + ' · <span class="' + (basi(p) ? 'basi' : '') + '">' +
+        (wa ? 'diperbarui ' : 'dicek ') + esc(waktu(p.harga_diambil_at)) + '</span> · ' + esc(p.category) + (punyaku ? '' : ' · @' + esc(p.owner_username)) + '</small></div>' +
+        '<div class="aksi">' + (wa
+          ? '<a class="mini" href="' + esc(waLink(p)) + '" target="_blank" rel="noopener noreferrer">Uji WA</a>'
+          : '<a class="mini" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">Buka &amp; perbarui</a>') +
+        '<button type="button" class="mini" data-ubah="' + esc(p.id) + '">Ubah</button>' +
+        '<button type="button" class="mini bahaya" data-hapus="' + esc(p.id) + '">Hapus</button></div></div>';
+    }
+    function barisToko(t) {
+      const punyaku = String(t.owner_profile_id) === myId();
+      return '<div class="kl-row"><div class="kt"><b>' + esc(t.nama) + '</b><small>' + esc(t.note || '') + (punyaku ? '' : ' · @' + esc(t.owner_username)) + '</small></div>' +
+        '<div class="aksi"><a class="mini" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Buka toko</a>' +
+        '<button type="button" class="mini" data-ubahtoko="' + esc(t.id) + '">Ubah</button>' +
+        '<button type="button" class="mini bahaya" data-hapustoko="' + esc(t.id) + '">Hapus</button></div></div>';
+    }
+
     function renderKelola() {
-      const mine = saya().slice().sort((a, b) => new Date(a.harga_diambil_at) - new Date(b.harga_diambil_at));
-      const nBasi = mine.filter(basi).length;
+      const mine = saya();
+      const shopee = mine.filter(p => p.jenis !== 'wa').sort((a, b) => new Date(a.harga_diambil_at) - new Date(b.harga_diambil_at));
+      const nBasi = shopee.filter(basi).length;
       const toko = tokoSaya();
-      $('kelolaBody').innerHTML =
-        '<div class="kl-sec"><h3>🔖 Bookmarklet “Ambil ke Pasar”</h3>' +
+      let html =
+        '<div class="kl-sec"><h3>🔖 Bookmarklet “Ambil ke Pasar” (barang Shopee)</h3>' +
         '<p class="ket">Shopee tidak mengizinkan pengambilan data otomatis, jadi pengambilannya kamu picu sendiri dari halaman Shopee yang sedang kamu buka. Bookmarklet hanya membaca halaman itu lalu membawa datanya ke sini untuk kamu periksa dan simpan.</p>' +
         '<a class="btn-shopee" id="bmLink" href="#" style="display:inline-flex; width:auto; padding:9px 16px;">🛒 Ambil ke Pasar</a> ' +
         '<button type="button" class="mini" id="bmSalin">Salin kode bookmarklet</button>' +
         '<ol class="langkah"><li><b>Komputer:</b> seret tombol di atas ke bookmark bar peramban.</li>' +
         '<li><b>HP:</b> buat bookmark baru (nama bebas), lalu tempel kode hasil “Salin kode” di kolom alamatnya. Di Chrome Android, ketik nama bookmark di kolom alamat lalu pilih dari saran.</li>' +
         '<li>Buka <b>halaman produk</b> Shopee → klik bookmark → data produk dibawa ke sini. Buka <b>halaman toko</b> (gulir sampai produk tampil) → klik bookmark → pilih produk yang mau dikurasi.</li>' +
-        '<li>Tidak bisa pakai bookmarklet? Cukup tempel <b>link</b> produk/toko lewat “+ Kurasi Baru”, lalu isi harga dan gambarnya sendiri.</li></ol></div>' +
+        '<li>Tidak bisa pakai bookmarklet? Cukup tempel <b>link</b> produk/toko lewat “＋ Kurasi Baru”, lalu isi harga dan gambarnya sendiri.</li></ol></div>' +
 
-        '<div class="kl-sec"><h3>📦 Produk saya (' + mine.length + ')</h3>' +
-        (mine.length ? '<p class="ket">' + (nBasi ? '<span class="basi">' + nBasi + ' produk harganya belum dicek lebih dari ' + HARI_BASI + ' hari.</span> ' : 'Semua harga masih segar. ') +
-          'Untuk memperbarui, buka produknya di Shopee lalu klik bookmarklet.</p>' +
-          (nBasi ? '<button type="button" class="mini" id="klBerikut" style="margin-bottom:6px;">⏩ Buka yang paling lama belum dicek</button>' : '') : '<p class="ket">Belum ada.</p>') +
-        mine.map(p => '<div class="kl-row"><div class="th">' + imgTag(p.image, p.title) + '</div>' +
-          '<div class="kt"><b>' + esc(p.title) + '</b><small>' + esc(p.price_text || 'harga kosong') + ' · <span class="' + (basi(p) ? 'basi' : '') + '">dicek ' + esc(waktu(p.harga_diambil_at)) + '</span> · ' + esc(p.category) + '</small></div>' +
-          '<div class="aksi"><a class="mini" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">Buka & perbarui</a>' +
-          '<button type="button" class="mini" data-ubah="' + esc(p.id) + '">Ubah</button>' +
-          '<button type="button" class="mini bahaya" data-hapus="' + esc(p.id) + '">Hapus</button></div></div>').join('') + '</div>' +
+        '<div class="kl-sec"><h3>📦 Kurasi saya (' + mine.length + ')</h3>' +
+        (mine.length ? '<p class="ket">' + (nBasi ? '<span class="basi">' + nBasi + ' produk Shopee harganya belum dicek lebih dari ' + HARI_BASI + ' hari.</span> ' : 'Semua harga Shopee masih segar. ') +
+          'Untuk memperbarui, buka produknya di Shopee lalu klik bookmarklet. Barang petani (WA) diubah lewat tombol Ubah.</p>' +
+          (nBasi ? '<button type="button" class="mini" id="klBerikut" style="margin-bottom:6px;">⏩ Buka yang paling lama belum dicek</button>' : '') : '<p class="ket">Belum ada. Klik “＋ Kurasi Baru” — pilih tab Shopee atau Jual langsung (WhatsApp).</p>') +
+        mine.slice().sort((a, b) => new Date(a.harga_diambil_at) - new Date(b.harga_diambil_at)).map(barisProduk).join('') + '</div>' +
 
         '<div class="kl-sec"><h3>🏪 Toko pilihan saya (' + toko.length + ')</h3>' +
-        toko.map(t => '<div class="kl-row"><div class="kt"><b>' + esc(t.nama) + '</b><small>' + esc(t.note || '') + '</small></div>' +
-          '<div class="aksi"><a class="mini" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Buka toko</a>' +
-          '<button type="button" class="mini bahaya" data-hapustoko="' + esc(t.id) + '">Hapus</button></div></div>').join('') +
-        '<p class="ket" style="margin-top:8px;">Tambah toko lewat “+ Kurasi Baru” (tempel link toko), atau otomatis saat memilih produk dari halaman toko.</p></div>';
+        toko.map(barisToko).join('') +
+        '<p class="ket" style="margin-top:8px;">Tambah toko lewat “＋ Kurasi Baru” (tempel link toko), atau otomatis saat memilih produk dari halaman toko.</p></div>';
+
+      if (adminPasar) {
+        const lain = PRODUK.filter(p => String(p.owner_profile_id) !== myId());
+        const owners = [...new Set(lain.concat(TOKO.filter(t => String(t.owner_profile_id) !== myId())).map(x => x.owner_username))]
+          .sort((a, b) => String(a).localeCompare(String(b)));
+        html += '<div class="kl-sec"><h3>🛡 Kurator global — kurasi semua akun</h3>' +
+          '<p class="ket">Kamu bisa mengubah dan menghapus kurasi milik akun mana pun.</p>' +
+          '<select id="admOwner" class="adm-sel"><option value="">Semua akun</option>' +
+          owners.map(o => '<option value="' + esc(o) + '"' + (o === admFilter ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' +
+          '<div id="admList"></div></div>';
+      }
+      $('kelolaBody').innerHTML = html;
 
       const a = $('bmLink');
       a.setAttribute('href', bmKode());
@@ -1127,45 +1369,108 @@
         catch (e) { prompt('Salin kode ini:', bmKode()); }
       };
       if ($('klBerikut')) $('klBerikut').onclick = () => {
-        window.open(mine[0].url, '_blank', 'noopener');
+        window.open(shopee[0].url, '_blank', 'noopener');
         toast('Di tab Shopee, klik bookmarklet “Ambil ke Pasar”.');
       };
+      if (adminPasar) { $('admOwner').onchange = e => { admFilter = e.target.value; renderAdm(); }; renderAdm(); }
+    }
+
+    function renderAdm() {
+      const cocok = o => !admFilter || o.owner_username === admFilter;
+      const prod = PRODUK.filter(p => String(p.owner_profile_id) !== myId() && cocok(p));
+      const tk = TOKO.filter(t => String(t.owner_profile_id) !== myId() && cocok(t));
+      const MAKS = 80;
+      $('admList').innerHTML =
+        '<p class="ket">' + prod.length + ' produk, ' + tk.length + ' toko' + (prod.length > MAKS ? ' — menampilkan ' + MAKS + ' terbaru, pilih akun untuk menyaring' : '') + '</p>' +
+        prod.slice(0, MAKS).map(barisProduk).join('') + tk.map(barisToko).join('');
     }
 
     $('kelolaBody').addEventListener('click', async e => {
       const ub = e.target.closest('[data-ubah]');
-      if (ub) {
-        const p = getP(ub.dataset.ubah); if (!p) return;
-        $('ubId').value = p.id; $('ubTitle').value = p.title; $('ubPrice').value = p.price_text || '';
-        $('ubCategory').value = p.category || ''; $('ubNote').value = p.note || '';
-        return openModal('ubahModal');
-      }
+      if (ub) return openUbah(ub.dataset.ubah);
       const hp = e.target.closest('[data-hapus]');
-      if (hp) {
-        if (!confirm('Hapus produk ini dari kurasimu?')) return;
-        const r = await pasar('hapus_produk', { id: hp.dataset.hapus });
-        if (!r.ok) return toast(pesan(r), true);
-        toast('Produk dihapus.'); await muat(); renderCategories(); renderProducts(); renderKelola();
-        return;
-      }
+      if (hp) return hapusProduk(hp.dataset.hapus);
+      const ut = e.target.closest('[data-ubahtoko]');
+      if (ut) return openUbahToko(ut.dataset.ubahtoko);
       const ht = e.target.closest('[data-hapustoko]');
-      if (ht) {
-        if (!confirm('Hapus toko ini dari kurasimu?')) return;
-        const r = await pasar('hapus_toko', { id: ht.dataset.hapustoko });
-        if (!r.ok) return toast(pesan(r), true);
-        toast('Toko dihapus.'); await muat(); renderToko(); renderKelola();
-      }
+      if (ht) return hapusToko(ht.dataset.hapustoko);
     });
+
+    async function hapusProduk(id) {
+      const p = getP(id); if (!p) return;
+      if (!confirm('Hapus “' + p.title + '” dari Pasar?')) return false;
+      const r = await pasar('hapus_produk', { id });
+      if (!r.ok) { toast(pesan(r), true); return false; }
+      toast('Produk dihapus.'); await segarkan();
+      return true;
+    }
+    async function hapusToko(id) {
+      const t = getT(id); if (!t) return;
+      if (!confirm('Hapus toko “' + t.nama + '” dari Pasar?')) return false;
+      const r = await pasar('hapus_toko', { id });
+      if (!r.ok) { toast(pesan(r), true); return false; }
+      toast('Toko dihapus.'); await segarkan();
+      return true;
+    }
+
+    // ── Ubah produk (pemilik atau kurator global) ──
+    function openUbah(id) {
+      const p = getP(id); if (!p || !bolehKelola(p)) return;
+      const wa = p.jenis === 'wa', punyaku = String(p.owner_profile_id) === myId();
+      $('ubId').value = p.id;
+      $('ubTitle').value = p.title || '';
+      $('ubPrice').value = p.price_text || '';
+      $('ubStore').value = p.store || '';
+      $('ubStoreLabel').textContent = wa ? 'Nama Penjual / Kebun' : 'Nama Toko';
+      $('ubCategory').value = p.category || '';
+      $('ubNote').value = p.note || '';
+      $('ubOwner').textContent = punyaku ? '' : 'Milik @' + p.owner_username + ' — kamu mengelola sebagai kurator global.';
+      $('ubWaBox').classList.toggle('hidden', !wa);
+      fotoUbah = null; $('ubFoto').value = '';
+      const prev = $('ubFotoPrev');
+      if (wa && p.image) { prev.src = p.image; prev.classList.remove('hidden'); } else { prev.removeAttribute('src'); prev.classList.add('hidden'); }
+      $('ubWaNomor').value = wa && p.wa_nomor ? '0' + String(p.wa_nomor).slice(2) : '';
+      $('ubWaPesan').value = wa ? (p.wa_pesan || '') : '';
+      openModal('ubahModal');
+    }
 
     $('ubahForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const r = await pasar('ubah_produk', { id: $('ubId').value, data: {
-        title: $('ubTitle').value, price_text: $('ubPrice').value, category: $('ubCategory').value, note: $('ubNote').value
-      } });
-      if (!r.ok) return toast(pesan(r), true);
-      toast('Tersimpan ✅'); closeModal('ubahModal');
-      await muat(); renderCategories(); renderProducts(); renderKelola();
+      const p = getP($('ubId').value); if (!p) return;
+      const btn = $('btnUbahSimpan'); btn.disabled = true; btn.textContent = 'Menyimpan…';
+      try {
+        const data = { title: $('ubTitle').value, price_text: $('ubPrice').value, store: $('ubStore').value, category: $('ubCategory').value, note: $('ubNote').value };
+        if (p.jenis === 'wa') {
+          data.wa_nomor = $('ubWaNomor').value; data.wa_pesan = $('ubWaPesan').value;
+          if (fotoUbah) {
+            const u = await pasar('unggah_foto', { image_base64: fotoUbah });
+            if (!u.ok) return toast(pesan(u), true);
+            data.image = u.url;
+          }
+        }
+        const r = await pasar('ubah_produk', { id: p.id, data });
+        if (!r.ok) return toast(pesan(r), true);
+        toast('Tersimpan ✅'); closeModal('ubahModal');
+        await segarkan();
+      } finally { btn.disabled = false; btn.textContent = 'Simpan perubahan'; }
     });
+    $('btnUbahHapus').onclick = async () => { if (await hapusProduk($('ubId').value)) closeModal('ubahModal'); };
+
+    // ── Ubah toko (pemilik atau kurator global) ──
+    function openUbahToko(id) {
+      const t = getT(id); if (!t || !bolehKelola(t)) return;
+      $('utId').value = t.id; $('utNama').value = t.nama || ''; $('utNote').value = t.note || '';
+      $('utOwner').textContent = String(t.owner_profile_id) === myId() ? '' : 'Milik @' + t.owner_username + ' — kamu mengelola sebagai kurator global.';
+      openModal('ubahTokoModal');
+    }
+    $('ubahTokoForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const r = await pasar('ubah_toko', { id: $('utId').value, data: { nama: $('utNama').value, note: $('utNote').value } });
+      if (!r.ok) return toast(pesan(r), true);
+      toast('Tersimpan ✅'); closeModal('ubahTokoModal');
+      await segarkan();
+    });
+    $('btnUtHapus').onclick = async () => { if (await hapusToko($('utId').value)) closeModal('ubahTokoModal'); };
 
     // ── Mulai ──
     (async function mulai() {
@@ -1173,8 +1478,11 @@
       renderAuth();
       await muat();
       renderCategories(); renderToko(); renderProducts();
-      if (sesi()) vault('tube_peran').then(r => {      // kurator utama (pengurus): tombol moderasi muncul di semua konten
-        if (r && r.ok && r.admin) { adminPasar = true; renderToko(); renderProducts(); }
+      if (sesi()) vault('tube_peran').then(r => {      // kurator global (pengurus / Admin_ToFarmer): bisa mengelola semua akun
+        if (r && r.ok && r.admin) {
+          adminPasar = true; renderAuth(); renderToko(); renderProducts();
+          if ($('kelolaModal').classList.contains('open')) renderKelola();
+        }
       });
       ambilDariHash();
     })();
