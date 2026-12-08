@@ -210,6 +210,16 @@ body::before {
     to { visibility: hidden; }
 }
 
+.description-cursor {
+    display: inline-block;
+    width: 2px;
+    height: .9em;
+    margin-left: 3px;
+    vertical-align: -1px;
+    background: var(--green-light);
+    animation: blink .8s steps(2, start) infinite;
+}
+
 .featured-heading .line {
     flex: 1;
     height: 1px;
@@ -1157,7 +1167,7 @@ body::before {
 <section class="featured-section">
 
     <div class="featured-heading">
-        <span id="typewriterText" aria-label="Jelajahi ToFarmer"></span><i class="typewriter-cursor" aria-hidden="true"></i>
+        <span>FITUR UNGGULAN</span>
         <div class="line"></div>
     </div>
 
@@ -1187,12 +1197,7 @@ body::before {
 
                 <h2>ToFarmer Tube</h2>
 
-                <p>
-                    Bukan sekadar menonton video.
-                    Tempat menemukan, mengumpulkan, dan berbagi
-                    cerita serta pengetahuan dari berbagai sudut
-                    ekosistem ToFarmer. Dari ladang sampai meja kopi.
-                </p>
+                <p class="feature-description" data-description="Bukan sekadar menonton video. Tempat menemukan, mengumpulkan, dan berbagi cerita serta pengetahuan dari berbagai sudut ekosistem ToFarmer. Dari ladang sampai meja kopi."><span class="description-text"></span><i class="description-cursor" aria-hidden="true"></i></p>
 
                 <a href="/tube.html" class="feature-link">
                     Jelajahi Tube <span>→</span>
@@ -1226,12 +1231,7 @@ body::before {
 
                 <h2>Pasar ToFarmer</h2>
 
-                <p>
-                    Tempat bertemunya kebutuhan dan hasil karya
-                    anggota komunitas. Beli, jual, dan temukan
-                    berbagai barang yang relevan dengan kehidupan
-                    serta kegiatan di ekosistem ToFarmer.
-                </p>
+                <p class="feature-description" data-description="Tempat bertemunya kebutuhan dan hasil karya anggota komunitas. Beli, jual, dan temukan berbagai barang yang relevan dengan kehidupan serta kegiatan di ekosistem ToFarmer."><span class="description-text"></span><i class="description-cursor" aria-hidden="true"></i></p>
 
                 <a href="/html/pasar_tofarmer.html" class="feature-link">
                     Masuk ke Pasar <span>→</span>
@@ -1265,13 +1265,7 @@ body::before {
 
                 <h2>Desa TOF</h2>
 
-                <p>
-                    Ada kehidupan di dalam ekosistem.
-                    Jelajahi Desa TOF, lihat denyut aktivitas,
-                    temukan berbagai elemen komunitas dan
-                    rasakan pengalaman bermain sambil mengenal
-                    dunia ToFarmer.
-                </p>
+                <p class="feature-description" data-description="Ada kehidupan di dalam ekosistem. Jelajahi Desa TOF, lihat denyut aktivitas, temukan berbagai elemen komunitas dan rasakan pengalaman bermain sambil mengenal dunia ToFarmer."><span class="description-text"></span><i class="description-cursor" aria-hidden="true"></i></p>
 
                 <a href="/desa-tof-isoteri.html" class="feature-link">
                     Kunjungi Desa <span>→</span>
@@ -1305,13 +1299,7 @@ body::before {
 
                 <h2>Pranoto Mongso</h2>
 
-                <p>
-                    Membaca musim, mengenali tanda alam,
-                    dan memahami hubungan antara waktu
-                    dengan kegiatan pertanian. Mempertemukan
-                    kearifan pengetahuan lokal dengan
-                    kebutuhan pertanian masa kini.
-                </p>
+                <p class="feature-description" data-description="Membaca musim, mengenali tanda alam, dan memahami hubungan antara waktu dengan kegiatan pertanian. Mempertemukan kearifan pengetahuan lokal dengan kebutuhan pertanian masa kini."><span class="description-text"></span><i class="description-cursor" aria-hidden="true"></i></p>
 
                 <a href="/html/pranoto_mongso.html" class="feature-link">
                     Baca Kalender Alam <span>→</span>
@@ -1781,48 +1769,6 @@ body::before {
 <script>
 
 // =====================
-// TYPEWRITER
-// =====================
-
-(function() {
-
-    const element = document.getElementById("typewriterText");
-
-    if (!element) return;
-
-    const message = "Jelajahi ToFarmer";
-
-    const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    if (reducedMotion) {
-        element.textContent = message;
-        return;
-    }
-
-    let index = 0;
-
-    function typeText() {
-
-        if (index < message.length) {
-
-            element.textContent += message.charAt(index);
-
-            index++;
-
-            setTimeout(typeText, 95);
-
-        }
-
-    }
-
-    typeText();
-
-})();
-
-
-// =====================
 // FEATURED SLIDER
 // =====================
 
@@ -1848,6 +1794,41 @@ body::before {
     const reducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
     ).matches;
+
+    let descriptionTimer = null;
+
+    function typeDescription() {
+        if (descriptionTimer) clearInterval(descriptionTimer);
+
+        const activeSlide = slides[current];
+        const paragraph = activeSlide?.querySelector(".feature-description");
+        if (!paragraph) return;
+
+        const text = paragraph.dataset.description || "";
+        const output = paragraph.querySelector(".description-text");
+        const cursor = paragraph.querySelector(".description-cursor");
+        if (!output) return;
+
+        output.textContent = "";
+        if (cursor) cursor.style.display = "inline-block";
+
+        if (reducedMotion) {
+            output.textContent = text;
+            if (cursor) cursor.style.display = "none";
+            return;
+        }
+
+        let index = 0;
+        descriptionTimer = setInterval(() => {
+            output.textContent += text.charAt(index);
+            index++;
+            if (index >= text.length) {
+                clearInterval(descriptionTimer);
+                descriptionTimer = null;
+                if (cursor) cursor.style.display = "none";
+            }
+        }, 24);
+    }
 
     function showSlide(index) {
 
@@ -1888,6 +1869,7 @@ body::before {
         });
 
         loadActivePreview();
+        typeDescription();
 
         resetProgress();
 
@@ -1960,6 +1942,9 @@ body::before {
         resetProgress();
 
     }
+
+    // Mulai efek ketik pada deskripsi slide pertama.
+    typeDescription();
 
     // Tombol navigasi
 
