@@ -1121,6 +1121,36 @@ body::before {
     }
 }
 
+
+/* ===== Stabilitas slider: ukuran preview dan area teks dikunci ===== */
+.featured-slider{height:410px;min-height:0;box-sizing:border-box}
+.feature-slide,.feature-slide.active{position:absolute;inset:0;width:100%;height:100%;min-height:0;box-sizing:border-box;overflow:hidden}
+.feature-slide{align-items:center}
+.feature-visual{width:min(42%,430px);height:260px;min-height:260px;max-height:260px;aspect-ratio:auto;flex:0 0 42%;box-sizing:border-box}
+.feature-content{min-width:0;max-height:100%;overflow:hidden}
+.feature-content h2{margin-top:0}
+.feature-content .feature-description{display:-webkit-box;height:5.55em;min-height:5.55em;max-height:5.55em;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;line-height:1.85;margin-bottom:16px}
+.description-cursor{display:none!important;animation:none!important}
+@media(max-width:768px){
+.featured-slider{height:590px;min-height:0}
+.feature-slide,.feature-slide.active{height:100%;padding:22px 20px 82px;flex-direction:column;justify-content:flex-start;align-items:center;gap:14px}
+.feature-visual{width:100%;max-width:460px;height:190px;min-height:190px;max-height:190px;flex:0 0 190px;aspect-ratio:auto}
+.feature-content{width:100%;flex:1 1 auto;min-height:0;max-height:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;text-align:center}
+.feature-tag{flex:0 0 auto;margin-bottom:8px;max-width:100%}
+.feature-content h2{flex:0 0 auto;margin-bottom:7px;font-size:1.65rem;line-height:1.2}
+.feature-content .feature-description{flex:0 0 auto;width:100%;height:4.8em;min-height:4.8em;max-height:4.8em;margin:0 auto 10px;overflow:hidden;font-size:.78rem;line-height:1.5;-webkit-line-clamp:4;line-clamp:4}
+.feature-link{flex:0 0 auto;margin-top:0}
+}
+@media(max-width:480px){
+.featured-slider{height:570px}
+.feature-slide,.feature-slide.active{padding:18px 14px 78px;gap:12px}
+.feature-visual{height:170px;min-height:170px;max-height:170px;flex-basis:170px}
+.feature-content .feature-description{height:4.8em;min-height:4.8em;max-height:4.8em;font-size:.75rem}
+.feature-tag{font-size:.58rem;letter-spacing:.8px;padding:6px 10px}
+.feature-content h2{font-size:1.5rem}
+}
+@media(prefers-reduced-motion:reduce){.feature-slide,.feature-slide.active{transition:none}}
+
 </style>
 </head>
 
@@ -1197,7 +1227,7 @@ body::before {
 
                 <h2>ToFarmer Tube</h2>
 
-                <p class="feature-description" data-description="Bukan sekadar menonton video. Tempat menemukan, mengumpulkan, dan berbagi cerita serta pengetahuan dari berbagai sudut ekosistem ToFarmer. Dari ladang sampai meja kopi."><span class="description-text"></span><i class="description-cursor" aria-hidden="true"></i></p>
+                <p class="feature-description" data-description="Bukan sekadar menonton video. Tempat menemukan, mengumpulkan, dan berbagi cerita serta pengetahuan dari berbagai sudut ekosistem ToFarmer. Dari ladang sampai meja kopi."><span class="description-text"></span></p>
 
                 <a href="/tube.html" class="feature-link">
                     Jelajahi Tube <span>→</span>
@@ -1231,7 +1261,7 @@ body::before {
 
                 <h2>Pasar ToFarmer</h2>
 
-                <p class="feature-description" data-description="Tempat bertemunya kebutuhan. Beli, jual, dan temukan berbagai barang yang relevan dengan kehidupan serta kegiatan di ekosistem ToFarmer."><span class="description-text"></span><i class="description-cursor" aria-hidden="true"></i></p>
+                <p class="feature-description" data-description="Tempat bertemunya kebutuhan dan hasil karya anggota komunitas. Beli, jual, dan temukan berbagai barang yang relevan dengan kehidupan serta kegiatan di ekosistem ToFarmer."><span class="description-text"></span></p>
 
                 <a href="/html/pasar_tofarmer.html" class="feature-link">
                     Masuk ke Pasar <span>→</span>
@@ -1265,7 +1295,7 @@ body::before {
 
                 <h2>Desa TOF</h2>
 
-                <p class="feature-description" data-description="Ada kehidupan di dalam ekosistem. Jelajahi Desa TOF, lihat denyut aktivitas, temukan berbagai elemen komunitas dan rasakan pengalaman bermain sambil mengenal dunia ToFarmer."><span class="description-text"></span><i class="description-cursor" aria-hidden="true"></i></p>
+                <p class="feature-description" data-description="Ada kehidupan di dalam ekosistem. Jelajahi Desa TOF, lihat denyut aktivitas, temukan berbagai elemen komunitas dan rasakan pengalaman bermain sambil mengenal dunia ToFarmer."><span class="description-text"></span></p>
 
                 <a href="/desa-tof-isoteri.html" class="feature-link">
                     Kunjungi Desa <span>→</span>
@@ -1299,7 +1329,7 @@ body::before {
 
                 <h2>Pranoto Mongso</h2>
 
-                <p class="feature-description" data-description="Membaca musim, mengenali tanda alam, dan memahami hubungan antara waktu dengan kegiatan pertanian. Mempertemukan kearifan pengetahuan lokal dengan kebutuhan pertanian masa kini."><span class="description-text"></span><i class="description-cursor" aria-hidden="true"></i></p>
+                <p class="feature-description" data-description="Membaca musim, mengenali tanda alam, dan memahami hubungan antara waktu dengan kegiatan pertanian. Mempertemukan kearifan pengetahuan lokal dengan kebutuhan pertanian masa kini."><span class="description-text"></span></p>
 
                 <a href="/html/pranoto_mongso.html" class="feature-link">
                     Baca Kalender Alam <span>→</span>
@@ -1806,15 +1836,12 @@ body::before {
 
         const text = paragraph.dataset.description || "";
         const output = paragraph.querySelector(".description-text");
-        const cursor = paragraph.querySelector(".description-cursor");
         if (!output) return;
 
         output.textContent = "";
-        if (cursor) cursor.style.display = "inline-block";
 
         if (reducedMotion) {
             output.textContent = text;
-            if (cursor) cursor.style.display = "none";
             return;
         }
 
@@ -1825,7 +1852,6 @@ body::before {
             if (index >= text.length) {
                 clearInterval(descriptionTimer);
                 descriptionTimer = null;
-                if (cursor) cursor.style.display = "none";
             }
         }, 24);
     }
