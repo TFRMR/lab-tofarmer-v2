@@ -276,12 +276,44 @@
       text-align: center;
     }
 
-    /* Empty State */
+    /* Empty State & Pemuatan Bertahap */
     .empty-state {
       text-align: center;
       padding: 60px 20px;
       color: var(--text-muted);
       grid-column: 1 / -1;
+    }
+
+    .load-more-wrap {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 16px;
+    }
+
+    .load-more-status {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .btn-more {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-gold);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .btn-more:hover {
+      background: #fff9e8;
+      transform: translateY(-1px);
     }
 
     /* Modal */
@@ -767,6 +799,7 @@
     );
     const HALAMAN_LOGIN = '/login.html';
     const HARI_BASI = 7;
+    const BATCH_SIZE = 24;
     const HOST_SHOPEE = /^(www\.)?shopee\.co\.id$|^s\.shopee\.co\.id$|^shope\.ee$|^(id\.)?shp\.ee$/i;
     const RESERVED = ['search', 'cart', 'user', 'buyer', 'mall', 'm', 'shopee-mall', 'flash_sale', 'daily_discover', 'find_similar_products'];
     const PESAN_WA_BAWAAN = 'Halo, saya tertarik dengan {produk} ({harga}) yang saya lihat di Pasar ToFarmer. Apakah masih tersedia?';
@@ -855,9 +888,10 @@
       } catch (e) { return { ok: false, error: 'network' }; }
     }
 
-    // ── Data ──
+    // ── Data & Pemuatan Bertahap ──
     let PRODUK = [], TOKO = [], adminPasar = false;
     let activeCategory = 'Semua', mode = 'semua', searchQuery = '', admFilter = '';
+    let visibleCount = BATCH_SIZE, currentFiltered = [], sentinelObserver = null;
 
     async function muat() {
       const [a, b] = await Promise.all([
@@ -873,7 +907,7 @@
     const getT = id => TOKO.find(t => String(t.id) === String(id));
     const bolehKelola = o => Boolean(o && (String(o.owner_profile_id) === myId() || adminPasar));
     async function segarkan() {
-      await muat(); renderCategories(); renderToko(); renderProducts();
+      await muat(); renderCategories(); renderToko(); renderProducts(true);
       if ($('kelolaModal').classList.contains('open')) renderKelola();
     }
 
@@ -949,7 +983,7 @@
       const b = e.target.closest('.kat'); if (!b) return;
       if (b.dataset.mode === 'cat') { mode = 'semua'; activeCategory = b.dataset.cat; }
       else { mode = b.dataset.mode; activeCategory = 'Semua'; }
-      renderCategories(); renderToko(); renderProducts();
+      renderCategories(); renderToko(); renderProducts(true);
     });
 
     function renderToko() {
@@ -1024,12 +1058,54 @@
         '<div class="rail">' + wa.map(kartuHtml).join('') + '</div>';
     }
 
-    function renderProducts() {
+    function disconnectSentinel() {
+      if (sentinelObserver) {
+        sentinelObserver.disconnect();
+        sentinelObserver = null;
+      }
+    }
+
+    function muatLebihBanyak() {
+      if (visibleCount >= currentFiltered.length) return;
+      const prevCount = visibleCount;
+      visibleCount = Math.min(currentFiltered.length, visibleCount + BATCH_SIZE);
+      const nextSlice = currentFiltered.slice(prevCount, visibleCount);
+      const wrap = $('loadMoreWrap');
+      if (wrap) wrap.remove();
+      $('productGrid').insertAdjacentHTML('beforeend', nextSlice.map(kartuHtml).join('') + loadMoreHtml());
+      bindSentinel();
+    }
+
+    function loadMoreHtml() {
+      const sisa = currentFiltered.length - visibleCount;
+      if (sisa <= 0) return '';
+      return '<div class="load-more-wrap" id="loadMoreWrap">' +
+        '<span class="load-more-status" id="loadMoreSentinel">Menampilkan ' + visibleCount + ' dari ' + currentFiltered.length + ' produk — gulir ke bawah untuk menambah</span>' +
+        '<button type="button" class="btn-more" id="btnMuatLebih">Muat ' + Math.min(BATCH_SIZE, sisa) + ' produk lagi</button>' +
+        '</div>';
+    }
+
+    function bindSentinel() {
+      disconnectSentinel();
+      const sentinel = $('loadMoreSentinel');
+      if (!sentinel || !('IntersectionObserver' in window)) return;
+      sentinelObserver = new IntersectionObserver(entries => {
+        if (entries.some(en => en.isIntersecting)) {
+          muatLebihBanyak();
+        }
+      }, { rootMargin: '220px 0px' });
+      sentinelObserver.observe(sentinel);
+    }
+
+    function renderProducts(resetLimit = false) {
       const grid = $('productGrid');
+      disconnectSentinel();
+      if (resetLimit) visibleCount = BATCH_SIZE;
+
       const base = mode === 'saya' ? saya() : mode === 'wa' ? PRODUK.filter(p => p.jenis === 'wa') : PRODUK;
       const q = searchQuery.toLowerCase();
 
-      const filtered = urutkan(base.filter(item => {
+      currentFiltered = urutkan(base.filter(item => {
         const matchCat = activeCategory === 'Semua' || item.category === activeCategory;
         const matchSearch =
           String(item.title || '').toLowerCase().includes(q) ||
@@ -1039,17 +1115,21 @@
       }));
 
       $('sortJudul').textContent = judulDaftar();
-      $('itemCount').textContent = `${filtered.length} produk`;
+      $('itemCount').textContent = `${currentFiltered.length} produk`;
       $('sortChips').querySelectorAll('button').forEach(b => b.classList.toggle('aktif', b.dataset.sort === sortMode));
       renderRails();
 
-      if (filtered.length === 0) {
+      if (currentFiltered.length === 0) {
         grid.innerHTML = `<div class="empty-state">${mode === 'saya'
           ? 'Kamu belum punya kurasi. Klik “＋ Kurasi” untuk menambahkan.'
           : (PRODUK.length ? 'Tidak ada barang kurasi yang cocok dengan pencarianmu.' : 'Belum ada produk kurasi.')}</div>`;
         return;
       }
-      grid.innerHTML = filtered.map(kartuHtml).join('');
+
+      if (visibleCount > currentFiltered.length) visibleCount = currentFiltered.length;
+      const shown = currentFiltered.slice(0, visibleCount);
+      grid.innerHTML = shown.map(kartuHtml).join('') + loadMoreHtml();
+      bindSentinel();
     }
 
     // Kerangka kartu saat data dimuat
@@ -1060,17 +1140,21 @@
 
     $('sortChips').addEventListener('click', e => {
       const b = e.target.closest('[data-sort]'); if (!b) return;
-      sortMode = b.dataset.sort; renderProducts();
+      sortMode = b.dataset.sort; renderProducts(true);
     });
 
-    // Klik di area etalase: tombol moderasi, "Lihat semua", atau kartu (buka detail); tombol dan tautan beli bekerja seperti biasa
+    // Klik di area etalase: tombol moderasi, "Lihat semua", "Muat lagi", atau kartu (buka detail); tombol dan tautan beli bekerja seperti biasa
     $('zonaTerang').addEventListener('click', e => {
+      if (e.target.closest('#btnMuatLebih')) {
+        e.stopPropagation();
+        return muatLebihBanyak();
+      }
       const mod = e.target.closest('[data-mod]');
       if (mod) { e.stopPropagation(); return openUbah(mod.dataset.mod); }
       const lh = e.target.closest('[data-lihat]');
       if (lh) {
         mode = lh.dataset.lihat; activeCategory = 'Semua';
-        renderCategories(); renderToko(); renderProducts();
+        renderCategories(); renderToko(); renderProducts(true);
         return window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       if (e.target.closest('a, button, input, label, select')) return;
@@ -1106,7 +1190,7 @@
     $('searchInput').addEventListener('input', e => {
       searchQuery = e.target.value;
       $('searchBox').classList.toggle('terisi', Boolean(searchQuery.trim()));
-      renderToko(); renderProducts();
+      renderToko(); renderProducts(true);
     });
     window.addEventListener('click', e => {
       if (e.target.classList.contains('modal-backdrop')) e.target.classList.remove('open');
@@ -1548,10 +1632,10 @@
       renderAuth();
       renderSkeleton();
       await muat();
-      renderCategories(); renderToko(); renderProducts();
+      renderCategories(); renderToko(); renderProducts(true);
       if (sesi()) vault('tube_peran').then(r => {      // kurator global (pengurus / Admin_ToFarmer): bisa mengelola semua akun
         if (r && r.ok && r.admin) {
-          adminPasar = true; renderAuth(); renderToko(); renderProducts();
+          adminPasar = true; renderAuth(); renderToko(); renderProducts(false);
           if ($('kelolaModal').classList.contains('open')) renderKelola();
         }
       });
