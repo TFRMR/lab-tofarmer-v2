@@ -84,9 +84,6 @@
       white-space: nowrap;
     }
 
-
-    /* Pintasan ke beranda dan fitur ilmu */
-
     /* Kolom cari: pendek dulu, melebar saat diisi */
     .search-box {
       flex: 0 1 180px;
@@ -139,13 +136,6 @@
       background: #facc15; transform: translateY(-1px);
     }
 
-    /* Filter Kategori */
-
-
-
-    /* Info Bar */
-
-
     /* Grid Produk */
     main {
       padding: 12px 16px 60px;
@@ -197,8 +187,6 @@
       display: block;
     }
 
-
-
     .card-body {
       padding: 8px 10px 10px;
       display: flex;
@@ -240,9 +228,6 @@
       color: #b45309;
     }
 
-
-
-
     .btn-shopee {
       flex: 1;
       display: inline-flex;
@@ -268,7 +253,6 @@
     .btn-wa {
       background: linear-gradient(90deg, #34c76f, #1fa855); color: #ffffff;
     }
-
 
     .sub-note {
       font-size: 0.68rem;
@@ -411,11 +395,6 @@
 
     .form-group .bantu { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 3px; }
 
-
-
-
-
-
     /* ── Etalase: keunggulan, kategori ikon, rel produk, urutan, kartu ── */
     .usp { display: flex; gap: 18px; overflow-x: auto; padding: 4px 2px 10px; font-size: 0.76rem; color: #5f6f66; scrollbar-width: none; }
     .usp::-webkit-scrollbar { display: none; }
@@ -446,7 +425,7 @@
     }
     .sort-judul { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.03em; color: #8a6d0b; text-transform: uppercase; border-bottom: 3px solid #eab308; padding-bottom: 2px; }
     .hitung { font-size: 0.74rem; color: var(--text-muted); margin-right: auto; }
-    .sort-chips { display: flex; gap: 6px; }
+    .sort-chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .sort-chips button { background: #f4f7f5; border: 1px solid var(--border-green); color: #3b4a41; border-radius: 4px; padding: 5px 10px; font-size: 0.76rem; cursor: pointer; }
     .sort-chips button.aktif { background: #eab308; border-color: #eab308; color: #07100a; font-weight: 700; }
 
@@ -613,7 +592,8 @@
         <span class="sort-judul" id="sortJudul">Rekomendasi kurasi</span>
         <span class="hitung" id="itemCount">0 produk</span>
         <div class="sort-chips" id="sortChips">
-          <button type="button" data-sort="baru" class="aktif">Terbaru</button>
+          <button type="button" data-sort="acak" class="aktif" title="Acak adil — klik lagi untuk mengocok ulang">🎲 Acak</button>
+          <button type="button" data-sort="baru">Terbaru</button>
           <button type="button" data-sort="murah">Harga ↑</button>
           <button type="button" data-sort="mahal">Harga ↓</button>
         </div>
@@ -888,10 +868,33 @@
       } catch (e) { return { ok: false, error: 'network' }; }
     }
 
-    // ── Data & Pemuatan Bertahap ──
+    // ── Data & Pengacakan Adil + Pemuatan Bertahap ──
     let PRODUK = [], TOKO = [], adminPasar = false;
     let activeCategory = 'Semua', mode = 'semua', searchQuery = '', admFilter = '';
     let visibleCount = BATCH_SIZE, currentFiltered = [], sentinelObserver = null;
+    let acakMap = new Map();
+
+    // Pengacakan Fisher-Yates dengan kripto acak bila tersedia, agar semua produk mendapat peluang tampil yang setara
+    function randInt(max) {
+      if (window.crypto && crypto.getRandomValues) {
+        const buf = new Uint32Array(1);
+        const limit = Math.floor(0x100000000 / max) * max;
+        let x;
+        do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+        return x % max;
+      }
+      return Math.floor(Math.random() * max);
+    }
+
+    function kocokUlang(reset = false) {
+      if (reset) acakMap.clear();
+      const belum = PRODUK.filter(p => !acakMap.has(String(p.id)));
+      for (let i = belum.length - 1; i > 0; i--) {
+        const j = randInt(i + 1);
+        [belum[i], belum[j]] = [belum[j], belum[i]];
+      }
+      belum.forEach((p, idx) => acakMap.set(String(p.id), acakMap.size + idx));
+    }
 
     async function muat() {
       const [a, b] = await Promise.all([
@@ -899,6 +902,7 @@
         sb.from('tof_pasar_toko').select('*').order('created_at', { ascending: false }).limit(100)
       ]);
       PRODUK = a.data || []; TOKO = b.data || [];
+      kocokUlang(false);
       $('dlKategori').innerHTML = [...new Set(PRODUK.map(p => p.category).filter(Boolean))].map(c => '<option value="' + esc(c) + '">').join('');
     }
     const saya = () => PRODUK.filter(p => String(p.owner_profile_id) === myId());
@@ -1029,7 +1033,7 @@
         '</div></article>';
     }
 
-    let sortMode = 'baru';
+    let sortMode = 'acak';
     function urutkan(arr) {
       const a = arr.slice();
       if (sortMode === 'murah' || sortMode === 'mahal') {
@@ -1041,19 +1045,22 @@
           if (py == null) return -1;
           return (px - py) * k;
         });
-      } else {
+      } else if (sortMode === 'baru') {
         a.sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+      } else {
+        a.sort((x, y) => (acakMap.get(String(x.id)) ?? 0) - (acakMap.get(String(y.id)) ?? 0));
       }
       return a;
     }
     const judulDaftar = () => searchQuery.trim() ? 'Hasil pencarian' : mode === 'saya' ? 'Kurasi saya' : mode === 'wa' ? 'Langsung dari petani'
       : activeCategory !== 'Semua' ? activeCategory : 'Rekomendasi kurasi';
 
-    // Rel "Langsung dari Petani" di beranda etalase (tampil bila sudah ada minimal 2 barang petani)
+    // Rel "Langsung dari Petani" di beranda etalase (diacak adil juga, tampil bila ada minimal 2 barang petani)
     function renderRails() {
       const beranda = mode === 'semua' && activeCategory === 'Semua' && !searchQuery.trim();
-      const wa = PRODUK.filter(p => p.jenis === 'wa').sort((x, y) => new Date(y.created_at) - new Date(x.created_at)).slice(0, 12);
-      $('railWrap').innerHTML = (!beranda || PRODUK.filter(p => p.jenis === 'wa').length < 2) ? '' :
+      const semuaWa = PRODUK.filter(p => p.jenis === 'wa');
+      const wa = semuaWa.slice().sort((x, y) => (acakMap.get(String(x.id)) ?? 0) - (acakMap.get(String(y.id)) ?? 0)).slice(0, 12);
+      $('railWrap').innerHTML = (!beranda || semuaWa.length < 2) ? '' :
         '<div class="sec-head"><h2 class="sec-title">🌾 Langsung dari Petani</h2><button type="button" class="lihat" data-lihat="wa">Lihat semua ›</button></div>' +
         '<div class="rail">' + wa.map(kartuHtml).join('') + '</div>';
     }
@@ -1140,7 +1147,11 @@
 
     $('sortChips').addEventListener('click', e => {
       const b = e.target.closest('[data-sort]'); if (!b) return;
-      sortMode = b.dataset.sort; renderProducts(true);
+      if (b.dataset.sort === 'acak' && sortMode === 'acak') {
+        kocokUlang(true);
+      }
+      sortMode = b.dataset.sort;
+      renderProducts(true);
     });
 
     // Klik di area etalase: tombol moderasi, "Lihat semua", "Muat lagi", atau kartu (buka detail); tombol dan tautan beli bekerja seperti biasa
