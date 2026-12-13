@@ -2926,6 +2926,7 @@ async function bukaPengaturanProfil() {
   elBio.addEventListener("input", updateHitung);
   updateHitung();
 
+  pasangBagianAlamat(); // [SISIPAN PAKET]
   const tutup = () => overlay.remove();
   document.getElementById("set-btn-tutup").onclick = tutup;
   overlay.addEventListener("click", (e) => { if (e.target === overlay) tutup(); });
@@ -3065,4 +3066,47 @@ async function gantiPinPengaturan() {
   alert("PIN berhasil diganti 🔐");
   const overlay = document.getElementById("overlay-pengaturan-tof");
   if (overlay) overlay.remove();
+}
+
+// ===================== [SISIPAN PAKET] ALAMAT KIRIM (rahasia, hanya pengurus) =====================
+function pasangBagianAlamat() {
+  const kotak = document.createElement("div");
+  kotak.style.cssText = "margin:14px 0;padding:12px;border:1px solid #d9e2dc;border-radius:12px;text-align:left;font-size:12px;";
+  const gaya = "width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border:1px solid #ddd;border-radius:10px;font-size:13px;";
+  kotak.innerHTML = `
+    <b style="color:#2f6f4e;">📦 Alamat kirim paket</b>
+    <div style="color:#6f7f76;">Wajib diisi agar ikut kocokan paket. Tidak tampil di profil; hanya pengurus yang melihat.</div>
+    <input id="al-nama" placeholder="Nama penerima" maxlength="60" style="${gaya}">
+    <input id="al-hp" placeholder="Nomor HP / WA" inputmode="tel" maxlength="20" style="${gaya}">
+    <textarea id="al-alamat" placeholder="Alamat lengkap: dusun, RT/RW, desa, kecamatan, kabupaten, kode pos" maxlength="400" rows="3" style="${gaya}"></textarea>
+    <label style="display:block;margin-top:8px;"><input type="checkbox" id="al-setuju"> Saya setuju alamat ini dipakai pengurus untuk mengirim paket.</label>
+    <input id="al-pin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN 6 digit" autocomplete="off" style="${gaya}">
+    <button type="button" id="al-simpan" style="${gaya}background:linear-gradient(90deg,#4caf7a,#c9a227);color:#fff;border:none;font-weight:700;">Simpan alamat</button>
+    <button type="button" id="al-lihat" style="${gaya}">Tampilkan alamat & status paket</button>
+    <button type="button" id="al-hapus" style="${gaya}color:#c0392b;">Hapus alamat</button>
+    <div id="al-info" style="margin-top:8px;white-space:pre-line;"></div>`;
+  document.getElementById("set-btn-tutup").before(kotak);
+
+  const $ = (id) => kotak.querySelector("#" + id);
+  const kirim = async (action) => {
+    const info = $("al-info");
+    const pin = $("al-pin").value.trim();
+    if (!/^\d{6}$/.test(pin)) { info.textContent = "Isi PIN 6 digit dulu."; return; }
+    info.textContent = "Sebentar…";
+    const { data: res, error } = await supabaseClient.functions.invoke("tof-paket", {
+      body: { action, profile_id: currentWallet, pin, nama: $("al-nama").value, no_hp: $("al-hp").value, alamat: $("al-alamat").value, setuju: $("al-setuju").checked }
+    });
+    if (error || !res || !res.ok) {
+      const e = res && res.error;
+      info.textContent = e === "setuju_wajib" ? "Centang persetujuan dulu." : e === "data_kurang" ? "Lengkapi nama, nomor HP, dan alamat (minimal 20 huruf)." : e === "bad_pin" ? "PIN salah." : "Gagal, coba lagi.";
+      return;
+    }
+    const d = res.data || {};
+    $("al-nama").value = d.nama || ""; $("al-hp").value = d.no_hp || ""; $("al-alamat").value = d.alamat || "";
+    info.textContent = (res.data ? "Alamat tersimpan ✅" : "Belum ada alamat.")
+      + (res.paket || []).map((p) => "\n📦 " + p.periode + ": " + p.isi + " (" + p.status + (p.resi ? ", resi " + p.resi : "") + ")").join("");
+  };
+  $("al-simpan").onclick = () => kirim("alamat_simpan");
+  $("al-lihat").onclick = () => kirim("alamat_lihat");
+  $("al-hapus").onclick = () => { if (confirm("Hapus alamat?")) kirim("alamat_hapus"); };
 }

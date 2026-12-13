@@ -225,6 +225,7 @@
     if (tab === "tugas") return muatTugas();
     if (tab === "kantong") return muatKantong(); // 🟢 SISIPAN [KANTONG HADIAH]
     if (tab === "resetpin") return muatResetPin();
+    if (tab === "paket") return window.muatPaket(konten, state); // [SISIPAN PAKET]
     const res = await adm("admin_topup_daftar", { tampil: tab });
     if (!res.ok) { konten.replaceChildren(el("div", { class: "galat", text: pesan(res) })); return; }
     state.modeKirim = res.mode_kirim || "tampung";
@@ -1635,6 +1636,7 @@
     $("isi").hidden = false;
     document.querySelectorAll(".tab").forEach((t) => { t.onclick = () => muatTab(t.getAttribute("data-tab")); });
     muatTab("aktif");
+    window.paketLencana && window.paketLencana(state); // [SISIPAN PAKET]
   }
 
   function mulai() {
