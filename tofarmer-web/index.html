@@ -1,1320 +1,338 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-
   <meta charset="UTF-8" />
+  <script>
+    // Tautan bagikan lama (/?post=..., ?u=..., ?id=...) diteruskan ke beranda lengkap
+    if (/[?&](post|u|id)=/.test(location.search)) location.replace("index-utama.html" + location.search + location.hash);
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-
-  <title id="postTitle">ToFarmer</title>
-
-  <meta name="description" id="postDesc" content="Intip ide, progres, dan eksperimen seru di ekosistem ToFarmer.">
-
-<meta property="og:title" id="ogTitle" content="ToFarmer - Ruang Tanam Karya" />
-<meta property="og:description" id="ogDesc" content="Intip ide, progres, dan eksperimen seru di ekosistem ToFarmer." />
-<meta property="og:image" id="ogImage" content="https://afpzddwuikvwsedzgsee.supabase.co/storage/v1/object/public/profile-posts/tofarmer-kecil.png" />
-<meta property="og:type" content="website" />
-
-
-  <!-- FONT -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-
-  <!-- ALGOSDK -->
-  <script src="https://cdn.jsdelivr.net/npm/algosdk@2.4.0/dist/browser/algosdk.min.js"></script>
-<link rel="icon" type="image/png" href="aset/favicon.png">
-  <style>
-    * {
-      margin:0;
-      padding:0;
-      box-sizing:border-box;
-      font-family:Inter,sans-serif;
-    }
-
-    /* 🌿 LIGHT FOREST TECH BASE */
-    body {
-      background: #f4f7f5; /* seperti Instagram putih soft */
-      color: #1c2b22;
-      overflow-x:hidden;
-    }
-
-    .container {
-      max-width:1100px;
-      margin:auto;
-      padding:1rem;
-    }
-
-    header {
-      text-align:center;
-      padding:2rem 1rem;
-    }
-
-    .brand {
-      display:inline-flex;
-      align-items:center;
-      gap:12px;
-      text-decoration:none;
-      color:#2f6f4e;
-      font-weight:600;
-    }
-
-    .logo {
-      width:70px;
-      height:70px;
-      border-radius:50%;
-      animation:pulse 4s infinite;
-      background: white;
-      border:2px solid rgba(47,111,78,0.2);
-    }
-
-    @keyframes pulse {
-      0%{filter:drop-shadow(0 0 6px rgba(47,111,78,0.25));}
-      50%{filter:drop-shadow(0 0 18px rgba(47,111,78,0.35));}
-      100%{filter:drop-shadow(0 0 6px rgba(47,111,78,0.25));}
-    }
-
-    /* NAV (clean instagram feel) */
-    nav {
-      display:flex;
-      justify-content:center;
-      gap:15px;
-      margin-bottom:20px;
-    }
-
-    nav a {
-      padding:10px 18px;
-      border:1px solid rgba(47,111,78,0.15);
-      border-radius:12px;
-      color:#2f6f4e;
-      text-decoration:none;
-      font-size:12px;
-      background:#ffffff;
-      transition:0.2s;
-    }
-
-    nav a:hover {
-      background:#e9f4ee;
-      transform: translateY(-1px);
-    }
-
-    /* LAYOUT */
-    .layout {
-      display:flex;
-      gap:20px;
-    }
-
-    .left { width:320px; }
-.right { flex:1; min-width:0; }
-
-    /* CARD (instagram white card style) */
-    .card {
-      background:#ffffff;
-      border:1px solid rgba(0,0,0,0.06);
-      border-radius:16px;
-      padding:15px;
-      margin-bottom:15px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.04);
-    }
-
-    /* ECONOMY BAR */
-    .eco {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 12px;
-  align-items: center;
-  padding: 15px;
-  background:#ffffff;
-  border-radius:16px;
-  margin-bottom:15px;
-  border:1px solid rgba(212,175,55,0.2);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-}
-     
-
-    .eco span {
-      color:#6f7f76;
-      font-size:11px;
-    }
-
-    .eco b {
-      color:#c9a227; /* emas lebih soft */
-      font-size:18px;
-    }
-
-/* ===================== AVATAR STACK ===================== */
-.eco-avatars {
-  display:flex;
-  justify-content:flex-end;
-  overflow:hidden;
-}
-
-#avatarStack {
-  display:flex;
-  gap: -10px;
-  overflow-x:auto;
-  padding-right:10px;
-  scrollbar-width:none;
-}
-
-#avatarStack::-webkit-scrollbar {
-  display:none;
-}
-
-.avatar-item {
-  width:34px;
-  height:34px;
-  border-radius:50%;
-  border:2px solid white;
-  object-fit:cover;
-  margin-left:-10px;
-  transition:0.25s;
-  cursor:pointer;
-  box-shadow:0 2px 8px rgba(0,0,0,0.15);
-}
-
-.avatar-item:hover {
-  transform: translateY(-6px) scale(1.15);
-  z-index:10;
-}
-
-/* MOBILE RESPONSIVE */
-@media(max-width:850px){
-  .eco {
-    grid-template-columns: 1fr;
-    text-align:center;
-  }
-
-  .eco-avatars {
-    justify-content:center;
-  }
-
-  #avatarStack {
-    justify-content:center;
-  }
-}
-    /* FEED */
-    .feed {
-      max-height:600px;
-      overflow-y:auto;
-    }
-
-    .post {
-      background:#ffffff;
-      padding:12px;
-      border-left:3px solid #4caf7a;
-      margin-bottom:10px;
-      border-radius:14px;
-      box-shadow:0 4px 12px rgba(0,0,0,0.04);
-    }
-
-    .user {
-      color:#2f6f4e;
-      font-size:12px;
-      margin-bottom:5px;
-      font-weight:600;
-    }
-
-    .text {
-      font-size:13px;
-      color:#2c3a33;
-    }
-
-/* 🌿 STYLE TOMBOL SHARE MINIMALIS ALA FB KEBUN TOFARMER */
-.post-actions {
-  margin-top: 8px;
-  margin-bottom: 8px;
-  padding-top: 4px;
-  border-top: 1px solid rgba(0, 0, 0, 0.04); /* Garis pembatas tipis */
-}
-
-.share-btn {
-  background: transparent;
-  border: none;
-  color: #6f7f76; /* Warna abu-abu daun teduh */
-  font-size: 11px; /* Ukuran kecil minimalis */
-  font-weight: 600;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: all 0.2s ease;
-}
-
-.share-btn:hover {
-  background: rgba(76, 175, 122, 0.08); /* Highlight hijau lembut saat disentuh */
-  color: #2f6f4e; /* Berubah jadi hijau tua ToFarmer */
-}
-
-
-    /* INPUT (instagram-like clean box) */
-    textarea {
-  width:100%;
-  min-height:180px;
-  background:#ffffff;
-
-  border:2px solid
-    rgba(76,175,122,0.14);
-
-  color:#1c2b22;
-
-  padding:18px;
-
-  border-radius:22px;
-
-  resize:none;
-  outline:none;
-
-  font-size:14px;
-  line-height:1.7;
-
-  transition:0.25s;
-
-  box-shadow:
-    0 8px 28px
-    rgba(47,111,78,0.05);
-
-  overflow-y:auto;
-}
-
-   textarea:focus {
-
-  border-color:
-    rgba(76,175,122,0.45);
-
-  box-shadow:
-    0 0 0 5px
-      rgba(76,175,122,0.08),
-
-    0 10px 35px
-      rgba(47,111,78,0.08);
-
-  transform:
-    translateY(-1px);
-}
-
-    /* BUTTON (soft green gold blend) */
-    button {
-      margin-top:10px;
-      width:45%;
-      padding:10px;
-      background:linear-gradient(90deg,#4caf7a,#c9a227);
-      border:none;
-      border-radius:12px;
-      font-weight:bold;
-      cursor:pointer;
-      color:white;
-      transition:0.2s;
-    }
-
-    button:hover {
-      transform: translateY(-1px);
-      opacity:0.95;
-    }
-
-    /* MOBILE */
-    @media(max-width:850px){
-      .layout{flex-direction:column;}
-      .left{width:100%;}
-    }
-/* ==========================
-   TOFARMER FLOATING WA
-========================== */
-
-.tof-wa-float {
-  position: fixed;
-  right: 18px;
-  left: auto;
-  bottom: 20px;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  background:
-    radial-gradient(circle,
-    #5dff9d,
-    #24b45a);
-
-  box-shadow:
-    0 0 10px rgba(37,211,102,.45),
-    0 0 25px rgba(37,211,102,.28),
-    0 0 45px rgba(37,211,102,.16);
-
-  z-index: 99999;
-
-  animation:
-    tofGlow 2s infinite ease-in-out,
-    tofBlink 1.8s infinite;
-
-  transition: .25s;
-}
-
-.tof-wa-float:hover {
-  transform:
-    translateY(-4px)
-    scale(1.08);
-
-  box-shadow:
-    0 0 18px rgba(37,211,102,.6),
-    0 0 40px rgba(37,211,102,.35),
-    0 0 70px rgba(37,211,102,.22);
-}
-
-.tof-wa-float img {
-  width: 34px;
-  height: 34px;
-}
-
-@keyframes tofGlow {
-  0% {
-    transform: scale(1);
-  }
-
-  50% {
-    transform: scale(1.06);
-  }
-
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes tofBlink {
-  0% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: .78;
-  }
-
-  100% {
-    opacity: 1;
-  }
-}
-
-/* mobile */
-@media(max-width:850px) {
-  .tof-wa-float {
-    width: 58px;
-    height: 58px;
-    right: 14px;
-    left: auto;
-    bottom: 16px;
-  }
-
-  .tof-wa-float img {
-    width: 30px;
-    height: 30px;
-  }
-}
-
-@media(max-width:850px){
-
-  /* kecilkan avatar profil */
-  #profileAvatar{
-    width:70px !important;
-    height:70px !important;
-  }
-
-  /* card profil lebih rapat */
-  .left .card{
-    padding:12px !important;
-  }
-
-  /* grid XP/TOF lebih kecil */
-  #profileInfo .card{
-    padding:8px !important;
-  }
-
-  /* font lebih hemat ruang */
-  #profileInfo div{
-    font-size:12px !important;
-  }
-}
-
-/* ===== [WARTA DI FEED] kartu khusus artikel Warta ToFarmer di alur postingan ===== */
-.warta-post { position:relative; margin-bottom:10px; padding:14px 14px 12px; border-radius:14px;
-  background:linear-gradient(135deg,#fff9e8 0%,#eef7f1 100%);
-  border:1px solid rgba(201,162,39,.35); border-left:4px solid #c9a227;
-  box-shadow:0 4px 14px rgba(201,162,39,.12); }
-.wp-isi { display:block; text-decoration:none; color:inherit; }
-.wp-kicker { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.06em; color:#8a6d0b;
-  background:rgba(201,162,39,.16); border-radius:999px; padding:2px 10px; }
-.wp-judul { font-size:15px; font-weight:700; color:#2f6f4e; line-height:1.35; margin-top:8px; }
-.wp-ringkas { font-size:12px; color:#5f6f66; line-height:1.55; margin-top:4px;
-  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-.wp-cover { width:100%; max-height:200px; object-fit:cover; border-radius:10px; margin-top:8px; display:block; }
-.wp-baca { display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px; color:#6f7f76; }
-.wp-baca b { color:#b5942b; font-size:12px; }
-.wp-atur { position:absolute; top:8px; right:8px; display:flex; gap:4px; }
-.wp-atur button { width:auto; margin:0; padding:3px 8px; font-size:11px; border-radius:8px; background:rgba(255,255,255,.92);
-  color:#8a6d0b; border:1px solid rgba(201,162,39,.45); font-weight:700; }
-.wp-atur button:hover { background:#fff3cf; }
-.wp-aksi { margin-top:8px; padding-top:6px; border-top:1px solid rgba(201,162,39,.25); }
-.wp-aksi button { width:auto; margin:0; padding:4px 12px; background:transparent; border:none; color:#6f7f76; font-size:12px; font-weight:600; border-radius:999px; }
-.wp-aksi button:hover { background:rgba(201,162,39,.14); color:#8a6d0b; transform:none; }
-.wp-aksi button.sudah { background:rgba(201,162,39,.24); color:#8a6d0b; }
-.wp-komentar { margin-top:10px; padding:10px; background:rgba(255,255,255,.75); border-radius:12px; }
-.wp-toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:rgba(47,111,78,.95); color:#fff;
-  padding:8px 16px; border-radius:999px; font-size:12px; z-index:9998; box-shadow:0 6px 18px rgba(0,0,0,.2); }
-
-
-/* ===== [VIDEO PENDEK DI FEED] kartu video pendek (eksperimen) di alur postingan; pengurus bisa menggesernya ===== */
-.vs-kartu { margin-bottom:10px; padding:12px 12px 10px; border-radius:14px; background:linear-gradient(135deg,#eef7f1 0%,#f6fbf8 100%);
-  border:1px solid rgba(76,175,122,.28); border-left:4px solid #4caf7a; box-shadow:0 4px 14px rgba(76,175,122,.10); }
-.vs-kepala { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
-.vs-kicker { font-size:10px; font-weight:700; letter-spacing:.06em; color:#2f6f4e; background:rgba(76,175,122,.16); border-radius:999px; padding:2px 10px; }
-.vs-kanan { display:flex; align-items:center; gap:6px; }
-.vs-atur { display:flex; gap:4px; }
-.vs-atur button { width:auto; margin:0; padding:3px 8px; font-size:11px; border-radius:8px; background:rgba(255,255,255,.92);
-  color:#2f6f4e; border:1px solid rgba(76,175,122,.45); font-weight:700; }
-.vs-atur button:hover { background:#e3f4ea; }
-.vs-unggah { font-size:11px; font-weight:700; color:#2f6f4e; text-decoration:none; background:#fff; border:1px solid rgba(76,175,122,.45); border-radius:999px; padding:3px 10px; }
-.vs-tube { background:rgba(76,175,122,.12); display:inline-flex; align-items:center; gap:5px; } /* [TAMBAHAN] tombol ke ToFarmer Tube (ikon + teks), lebih tenang dari tombol utama Buka Srott */
-.vs-baris { display:flex; gap:8px; overflow-x:auto; padding:10px 2px 4px; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; }
-.vs-item { position:relative; flex:0 0 auto; width:84px; height:140px; border-radius:12px; overflow:hidden; background:#1f3d2d; scroll-snap-align:start; text-decoration:none; }
-.vs-item img { width:100%; height:100%; object-fit:cover; display:block; }
-.vs-tanpa { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:26px; }
-.vs-main { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.45); color:#fff; font-size:12px; display:flex; align-items:center; justify-content:center; }
-.vs-nama { position:absolute; left:0; right:0; bottom:0; padding:12px 5px 4px; font-size:10px; font-weight:600; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,.65)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.vs-kosong { font-size:12px; color:#5f6f66; padding:8px 2px 2px; }
-  </style>
-  <!-- [PWA SERAGAM] Satu aplikasi ToFarmer untuk seluruh situs (hanya Dompet yang punya aplikasi sendiri) -->
+  <title>ToFarmer — Celengan Receh & Sensasi Paket Bulanan</title>
+  <meta name="description" content="Celengan receh bersama. Tanpa ribet. Kalau ada hasil, ada kejutan paket nyata buat dapur." />
+  <meta property="og:title" content="ToFarmer — Celengan Receh & Sensasi Paket Bulanan" />
+  <meta property="og:description" content="Celengan receh bersama. Kalau ada hasil, ada kejutan paket nyata buat dapur." />
+  <meta property="og:image" content="https://afpzddwuikvwsedzgsee.supabase.co/storage/v1/object/public/profile-posts/tofarmer-kecil.png" />
+  <meta property="og:type" content="website" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="aset/favicon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#2f6f4e">
   <link rel="apple-touch-icon" href="/aset/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="ToFarmer">
-  <script src="/js/tof-install.js"></script>
-</head>
 
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body { background: #f4f7f5; color: #1c2b22; overflow-x: hidden; line-height: 1.55; }
+    .container { max-width: 740px; margin: 0 auto; padding: 1.25rem 1rem 5.5rem; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0 1.25rem; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #2f6f4e; font-weight: 700; font-size: 18px; }
+    .logo { width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 2px solid rgba(47,111,78,.2); object-fit: cover; }
+    .btn-ruang-dalam { padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid rgba(47,111,78,.22); color: #2f6f4e; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+
+    .hero { background: linear-gradient(145deg, #ffffff 0%, #eef7f1 100%); border: 1px solid rgba(76,175,122,.22); border-radius: 22px; padding: 22px 20px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(47,111,78,.05); }
+    .hero-badge { display: inline-block; font-size: 11px; font-weight: 700; color: #2f6f4e; background: rgba(76,175,122,.14); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    .hero h1 { font-size: 21px; line-height: 1.35; margin-bottom: 8px; }
+    .hero p { font-size: 13px; color: #54665c; }
+
+    .card { background: #fff; border: 1px solid rgba(0,0,0,.06); border-radius: 20px; padding: 18px; margin-bottom: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.035); }
+    .celengan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .stat-box { background: #f9fbf9; border: 1px solid rgba(47,111,78,.12); border-radius: 14px; padding: 12px 14px; }
+    .stat-label { font-size: 11px; color: #6f7f76; display: block; margin-bottom: 3px; }
+    .stat-val { font-size: 20px; font-weight: 700; color: #2f6f4e; }
+    .stat-val.gold { color: #b88f1e; }
+    .stat-sub { font-size: 11px; color: #7c8c83; margin-top: 2px; }
+
+    /* TANGGA FASE & PAKET */
+    .fase-box { background: linear-gradient(135deg, #fffdf6 0%, #f4faf6 100%); border: 1px solid rgba(201,162,39,.32); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .fase-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #8a6d0b; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+    .progress-track { height: 10px; background: #e9ecea; border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #4caf7a, #c9a227); border-radius: 999px; transition: width .5s ease; }
+    .fase-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 11px; }
+    .fase-item { background: #fff; border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: 9px 11px; color: #54665c; }
+    .fase-item.lulus { border-color: rgba(76,175,122,.35); background: #f6fbf8; }
+    .fase-item.aktif { border-color: #c9a227; background: #fff9e8; color: #1c2b22; }
+    .fase-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 700; margin-bottom: 2px; color: #2f6f4e; }
+    .paket-tag { display: inline-block; margin-top: 4px; font-size: 10px; font-weight: 600; color: #8a6d0b; background: rgba(201,162,39,.14); padding: 2px 7px; border-radius: 999px; }
+    .tangga-lanjut { margin-top: 10px; font-size: 11px; color: #6f7f76; background: rgba(255,255,255,.72); border-radius: 10px; padding: 8px 10px; }
+    .tangga-lanjut b { color: #2f6f4e; }
+
+    /* WARGA & AVATAR */
+    .warga-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,.05); flex-wrap: wrap; }
+    #avatarStack { display: flex; align-items: center; padding-left: 8px; overflow-x: auto; scrollbar-width: none; }
+    #avatarStack::-webkit-scrollbar { display: none; }
+    .avatar-item { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; object-fit: cover; margin-left: -8px; box-shadow: 0 2px 6px rgba(0,0,0,.12); cursor: pointer; }
+
+    .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-primary, .btn-secondary { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 16px; border-radius: 14px; font-size: 13px; font-weight: 700; text-decoration: none; }
+    .btn-primary { background: linear-gradient(90deg, #4caf7a, #c9a227); color: #fff; }
+    .btn-secondary { background: #fff; border: 1.5px solid #4caf7a; color: #2f6f4e; }
+
+    /* 2 KARTU TUJUAN RINGKAS */
+    .vision-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .vision-card { background: #fff; border: 1px solid rgba(0,0,0,.06); border-radius: 18px; padding: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.03); }
+    .vision-card h2 { font-size: 14px; color: #2f6f4e; margin-bottom: 6px; }
+    .vision-card p { font-size: 12px; color: #54665c; }
+
+    /* FITUR UNGGULAN */
+    .section-title { font-size: 14px; font-weight: 700; color: #2f6f4e; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tool-card { display: block; background: #f9fbf9; border: 1px solid rgba(47,111,78,.12); border-radius: 14px; padding: 12px; text-decoration: none; color: inherit; }
+    .tool-card:hover { background: #eef7f1; border-color: #4caf7a; }
+    .tool-icon { font-size: 20px; margin-bottom: 6px; }
+    .tool-name { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+    .tool-desc { font-size: 11px; color: #6f7f76; }
+
+    .footer-door { text-align: center; padding: 18px 14px; border-radius: 18px; background: #fff; border: 1px dashed rgba(47,111,78,.28); }
+    .footer-door p { font-size: 12px; color: #6f7f76; margin-bottom: 10px; }
+    .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .footer-links a { font-size: 12px; font-weight: 600; color: #2f6f4e; text-decoration: none; padding: 7px 14px; border-radius: 10px; background: #eef7f1; }
+
+    .tof-wa-float { position: fixed; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #5dff9d, #24b45a); box-shadow: 0 4px 16px rgba(37,211,102,.35); z-index: 999; }
+    .tof-wa-float img { width: 30px; height: 30px; }
+
+    @media (max-width: 560px) {
+      .celengan-grid, .fase-list, .cta-row, .vision-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
 <body>
 
 <div class="container">
 
   <!-- HEADER -->
   <header>
-    <a class="brand" href="#">
-      <img class="logo" src="aset/logo.png"/>
-      <h2>ToFarmer</h2>
+    <a class="brand" href="index.html">
+      <img class="logo" src="aset/logo.png" alt="Logo ToFarmer" />
+      <span>ToFarmer</span>
     </a>
+    <a class="btn-ruang-dalam" href="index-utama.html">🚪 Ruang Lengkap →</a>
   </header>
 
-  <!-- NAV -->
-  <nav>
- <a href="/html/tentang.html">TENTANG</a>
-    <a href="html/fitur-ilmu.html">Fitur & Info</a>
- 
-
-  </nav>
-
-  <!-- PASANG APLIKASI TOFARMER (satu aplikasi untuk seluruh situs) -->
-  <div id="pwaBanner" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid rgba(76,175,122,.3);border-radius:16px;padding:12px 16px;margin:0 0 14px;box-shadow:0 6px 18px rgba(0,0,0,.04);">
+  <!-- BANNER PWA -->
+  <div id="pwaBanner" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid rgba(76,175,122,.3);border-radius:16px;padding:10px 14px;margin:0 0 14px;box-shadow:0 4px 12px rgba(0,0,0,.03);">
     <div style="min-width:0;">
-      <h4 style="font-size:12px;color:#2f6f4e;margin:0;">Pasang Aplikasi ToFarmer</h4>
-      <span style="font-size:10px;color:#6f7f76;">Satu aplikasi untuk Ladang, Scan, Jurnal, dan lainnya</span>
+      <div style="font-size:12px;font-weight:700;color:#2f6f4e;">Pasang Aplikasi ToFarmer</div>
+      <div style="font-size:10px;color:#6f7f76;">Buka lebih cepat dari layar HP</div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-      <button data-tof-instal type="button" style="width:auto;margin:0;background:linear-gradient(90deg,#4caf7a,#c9a227);color:#fff;border:none;padding:10px 14px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">⚡ Instal 5 Detik</button>
-      <button data-tof-instal-tutup type="button" aria-label="Perkecil" title="Perkecil" style="width:auto;margin:0;background:none;border:none;color:#9aa8a0;font-size:16px;cursor:pointer;padding:4px;">✕</button>
+      <button data-tof-instal type="button" style="background:linear-gradient(90deg,#4caf7a,#c9a227);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;">⚡ Pasang</button>
+      <button data-tof-instal-tutup type="button" aria-label="Tutup" style="background:none;border:none;color:#9aa8a0;font-size:15px;cursor:pointer;padding:4px;">✕</button>
     </div>
   </div>
 
-  <!-- ECONOMY -->
-  <div class="eco eco-grid">
+  <!-- HERO -->
+  <section class="hero">
+    <span class="hero-badge">📦 SANTAI TANPA RIBET</span>
+    <h1>Nabung receh bareng, untuk usaha bareng , siapa tahu bulan ini ada paket kejutan buat dapur.</h1>
+    <p>Tanpa beban belajar rumit. Modal dikelola hati-hati dan dicatat terbuka; hasil bulanan tidak dijamin. Kalau ada hasil, 1% disisihkan jadi paket dapur lewat kocokan: minyak goreng, gula, kopi, teh, hingga beras sekarung.</p>
+  </section>
 
-  <!-- TOTAL ASSET -->
-  <div>
-    <span>Total Aset Ekosistem</span><br>
-    <b id="totalAsset">0 TOF</b>
-  </div>
-<div class="avatars" id="avatarStack"></div>
-  <!-- USERS -->
-  <div>
-    <span>Users</span><br>
-    <b id="rankSummary">0</b>
-  </div>
-
-  <!-- AVATAR STACK BARU -->
-  <div class="eco-avatars">
-   
-  </div>
-
-</div>
-
-  <!-- LAYOUT -->
-  <div class="layout">
-
-    <!-- LEFT -->
-   <div class="left">
-
-  
-
- <div class="card" style="padding:10px 12px;">
-
-  <div style="display:flex;align-items:center;gap:10px;">
-
-    <!-- Foto bulat kecil -->
-    <div style="position:relative;flex-shrink:0;">
-      <img
-        id="profileAvatar"
-        style="
-          display:none;
-          width:46px;
-          height:46px;
-          border-radius:50%;
-          object-fit:cover;
-          border:2px solid rgba(76,175,122,.25);
-          box-shadow:0 2px 8px rgba(0,0,0,.08);
-        "
-      >
-      <!-- tombol edit kecil -->
-      <label
-        id="editAvatarBtn"
-        for="avatarInput"
-        style="
-          display:flex;
-          visibility:hidden;
-          position:absolute;
-          right:-2px;
-          bottom:-2px;
-          width:16px;
-          height:16px;
-          border-radius:50%;
-          background:#4caf7a;
-          color:white;
-          cursor:pointer;
-          font-size:8px;
-          align-items:center;
-          justify-content:center;
-          box-shadow:0 1px 4px rgba(0,0,0,.15);
-        "
-      >✏️</label>
-      <input type="file" id="avatarInput" accept="image/*" style="display:none;">
-    </div>
-
-    <!-- Info di samping foto -->
-    <div id="profileInfo" style="flex:1;min-width:0;">
-      <div style="font-weight:700;font-size:13px;color:#2f6f4e;">@guest</div>
-      <div style="display:flex;gap:5px;margin-top:3px;flex-wrap:wrap;">
-        <div style="background:#f5f5f5;border-radius:6px;padding:2px 6px;font-size:10px;color:#555;">XP: <b>0</b></div>
-        <div style="background:#fff8e1;border-radius:6px;padding:2px 6px;font-size:10px;color:#c9a227;">TOF: <b>0</b></div>
-        <div style="background:#eef7f1;border-radius:6px;padding:2px 6px;font-size:10px;color:#2f6f4e;font-weight:600;">🌱 GROWER</div>
+  <!-- KARTU CELENGAN & TANGGA FASE -->
+  <section class="card">
+    <div class="celengan-grid">
+      <div class="stat-box">
+        <span class="stat-label">Posisi Aset Sekarang</span>
+        <div class="stat-val gold" id="totalAsset">Memuat...</div>
+        <div class="stat-sub">Total aset ekosistem</div>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Kocokan 1% Profit Bulanan</span>
+        <div class="stat-val" id="paketBulanIni">...</div>
+        <div class="stat-sub">Diambil dari 1% profit bulanan (bukan modal)</div>
       </div>
     </div>
 
-  </div>
-
-</div>
-  <div class="card">
-    
-  </div>
-
-  <div class="card" id="walletCard">
-  <p style="font-size:10px;line-height:1.5;color:#8a968f;margin:0 0 8px;">
-    🌱 ToFarmer masih <b>eksperimen</b> &amp; belum proyek matang. Bukan layanan keuangan/investasi, dan tanpa jaminan apa pun. Mau daftar? Baca penjelasan singkatnya dulu ya.
-  </p>
-
-  <button id="connectBtn" onclick="connectWallet()">
-    🔑 MASUK / DAFTAR 🌿
-  </button>
-
-  <button id="logoutBtn" onclick="logoutWallet()" style="display:none;">
-    🚪 LOGOUT
-  </button>
-</div>
-
-  <div class="card">
-    <h4 style="color:#c9a227;font-size:12px;">FASE PROGRESS SEKARANG</h4>
-    <div style="height:6px;background:#eee;border-radius:5px;overflow:hidden;">
-      <div id="faseBar" style="width:20%;height:100%;background:linear-gradient(90deg,#4caf7a,#c9a227);"></div>
-    </div>
-   <p
-  id="faseText"
-  style="
-    font-size:10px;
-    margin-top:4px;
-    color:#6f7f76;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  "
->
-  Loading...
-</p>
-  </div>
-<!-- ================= QLR RADAR ================= -->
-<div class="card" id="qlrCard">
-  <h4 style="color:#2f6f4e;font-size:12px;">
-    🌱 RADAR  MENUJU 100K TOF
-  </h4>
-
-  <p style="font-size:10px;color:#6f7f76;margin-bottom:10px;">
-    Estimasi waktu tiap user menuju 100.000 TOF (6% compounding/bulan)
-  </p>
-<div id="qlrContainer"></div>
-<!-- (dihapus) Peringkat Energi dan Kontribusi ToFarmer + #radar-peringkat-list; QLR Radar di atas tetap dipertahankan -->
-</div>
-</div>
-
-    <!-- RIGHT -->
-    <div class="right">
-
-      <div
-  class="card"
-  style="
-    padding:20px;
-    border:1px solid
-      rgba(76,175,122,0.12);
-
-    box-shadow:
-      0 12px 32px
-      rgba(47,111,78,0.06);
-  "
->
-
-
-<textarea 
-  id="postBox" 
-  placeholder="Ada Progres apa? ide, atau keajaiban hari ini di ToFarmer? Tulis di sini..." 
-  style="
-    width: 100%; 
-    min-height: 120px;
-    padding: 16px; 
-    border-radius: 16px; 
-    
-    /* GANTI BAGIAN INI UNTUK EFEK TEGAS */
-    border: 3px solid #2f6f4e; 
-    outline: none;
-    box-shadow: 0px 0px 0px #c9a227;
-    font-size: 14px;
-    transition: all 0.3s ease;
-  "
-  onfocus="this.style.boxShadow='6px 6px 0px #c9a227';" 
-  onblur="this.style.boxShadow='4px 4px 0px #c9a227';"
-></textarea>
-<div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
- 
-
-
-
-  <label
-    for="imageInput"
-    style="
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      padding:6px 10px;
-      border-radius:999px;
-      cursor:pointer;
-
-      background:
-        linear-gradient(
-          135deg,
-          rgba(76,175,122,.12),
-          rgba(201,162,39,.10)
-        );
-
-      border:1px solid rgba(76,175,122,.16);
-
-      color:#2f6f4e;
-      font-size:11px;
-      font-weight:600;
-
-      transition:0.2s;
-      user-select:none;
-    "
-    onmouseover="
-      this.style.transform='translateY(-1px)';
-      this.style.boxShadow='0 4px 12px rgba(76,175,122,.12)';
-    "
-    onmouseout="
-      this.style.transform='translateY(0)';
-      this.style.boxShadow='none';
-    "
-  >
-     Foto
-  </label>
-
-  <span
-    id="imagePreviewText"
-    style="
-      font-size:10px;
-      color:#8a938d;
-      overflow:hidden;
-      text-overflow:ellipsis;
-      white-space:nowrap;
-      max-width:160px;
-    "
-  >
-    
-  </span>
-
-</div>
-
-<input
-  type="file"
-  id="imageInput"
-  accept="image/*"
-  style="display:none"
-/>
-  <button onclick="sendPost()">
-    KIRIM
-  </button>
-
-</div>
-
-      <div class="feed" id="feed">
-        <div class="post">
-          <div class="user">@system</div>
-          <div class="text">ToFarmer engine initialized...</div>
-        </div>
+    <!-- TANGGA MENUJU KEMANDIRIAN -->
+    <div class="fase-box">
+      <div class="fase-head">
+        <span>🪜 Tangga Menuju Kemandirian</span>
+        <span id="statusFase"></span>
       </div>
-
+      <div class="progress-track">
+        <div class="progress-fill" id="faseBar" style="width: 0%;"></div>
+      </div>
+      <div class="fase-list" id="faseList"></div>
+      <div class="tangga-lanjut">
+        <b>Sensasi paket anti-pecah:</b> Fokus ke barang yang aman dikirim ekspedisi (minyak goreng, gula, kopi, teh, lalu beras karung 5 kg)—tanpa telur biar nggak pecah di jalan.
+      </div>
     </div>
 
+    <!-- WARGA & AVATAR -->
+    <div class="warga-bar">
+      <div id="avatarStack"></div>
+      <span style="font-size:11px;color:#6f7f76;font-weight:600;" id="wargaCount">Warga ikut celengan</span>
+    </div>
+
+    <!-- 2 TOMBOL AKSI UTAMA -->
+    <div class="cta-row" style="margin-top:14px;">
+      <a class="btn-primary" id="btnNabung" href="index-utama.html?daftar=1">🪙 Ikut Nabung Receh</a>
+      <a class="btn-secondary" href="index-utama.html">🌾 Lihat Obrolan Warga</a>
+    </div>
+  </section>
+
+  <!-- MESIN COMPOUNDING & TUJUAN AKHIR -->
+  <section class="vision-grid">
+    <div class="vision-card">
+      <h2>⚙️ Mesin Compounding </h2>
+      <p>Mindset kompounding bisa menjadi semacam kompas keuangan untuk menjalankan usaha apa pun.</p>
+    </div>
+    <div class="vision-card">
+      <h2>🌿 Gaji Otomatis & Kebebasan Berkarya</h2>
+      <p>Tujuan akhirnya: hasil pengelolaan bulanan cukup untuk menopang program ToFarmer yang paling idealis sekalipun—tanpa pusing biaya, bahkan membuka ruang pendapatan pasif.</p>
+    </div>
+  </section>
+
+  <!-- FITUR UNGGULAN -->
+  <section class="card">
+    <div class="section-title">
+      <span>🧰 Perkakas Langsung Pakai</span>
+      <span style="font-size:11px;font-weight:400;color:#6f7f76;">Tinggal pakai, nggak pakai teori</span>
+    </div>
+    <div class="tools-grid">
+      <a class="tool-card" href="html/pranoto_mongso.html">
+        <div class="tool-icon">🌦️</div>
+        <div class="tool-name">Pranoto Mongso</div>
+        <div class="tool-desc">Baca musim sebelum menanam</div>
+      </a>
+      <a class="tool-card" href="tube.html">
+        <div class="tool-icon">▶️</div>
+        <div class="tool-name">ToF Tube</div>
+        <div class="tool-desc">Video pilihan yang ringan dan berguna</div>
+      </a>
+      <a class="tool-card" href="desa-tof-isoteri.html">
+        <div class="tool-icon">🏡</div>
+        <div class="tool-name">Game Desa TOF</div>
+        <div class="tool-desc">Main sambil merawat kebun</div>
+      </a>
+      <a class="tool-card" href="html/pasar_tofarmer.html">
+        <div class="tool-icon">🧺</div>
+        <div class="tool-name">Pasar ToFarmer</div>
+        <div class="tool-desc">Barang pilihan dan jualan petani</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- PINTU MASUK HALAMAN 2 -->
+  <div class="footer-door">
+    <p>Sudah akrab dan mau ikut posting, komentar, atau masuk ke ruang sistem lengkap?</p>
+    <div class="footer-links">
+      <a href="index-utama.html">🚪 Masuk ke Beranda Lengkap</a>
+      <a href="html/fitur-ilmu.html">🧭 Semua Fitur</a>
+      <a href="html/tentang.html">🤝 Aturan Main Celengan</a>
+    </div>
   </div>
 
 </div>
+
+<!-- FLOATING WHATSAPP -->
+<a href="https://wa.me/6285228028131?text=Halo%20Admin%20ToFarmer%20%F0%9F%8C%BF" class="tof-wa-float" target="_blank" aria-label="Chat WhatsApp">
+  <img src="https://cdn-icons-png.flaticon.com/512/733/733585.png" alt="WA" />
+</a>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
-<script src="js/rank.js"></script>
-<script src="js/reaction.js"></script>
-<script src="./js/comments.js"></script>
-<script src="js/share.js"></script>
-<script src="js/qlr.js"></script>
-<script src="js/ai-memory.js"></script> 
-
-
-<script src="app.js"></script>
-<script src="/js/warta-komentar.js"></script>
+<script src="/js/tof-install.js"></script>
 <script>
-// ===== [WARTA DI FEED] =====
-// Artikel Warta ToFarmer muncul sebagai kartu khusus di alur postingan, urut menurut "jam tayang" (waktu_feed):
-//  - awalnya = saat artikel diterbitkan; ada posting baru -> kartu turun sendiri mengikuti alur
-//  - pengurus (admin) bisa menggeser kartu: ⏫ paling atas, ▲ naik satu langkah, ▼ turun satu langkah
-(function () {
-  var feed = document.getElementById('feed');
-  if (!feed) return;
-  var HALAMAN = '/html/artikel.html';
-  var artikel = null, waktuPost = {}, adaAdmin = false, sibuk = false, ulang = false, jadwal = null;
+  const WALLET_DIKECUALIKAN = "R6QSHNSCY4HBQBH4UTSBJOJZTQTHCHW4IDQVXRVKR7EAQ2IDU7MSYCST5I";
 
-  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
-  function sesi() {
-    try { var s = JSON.parse(localStorage.getItem('tof_session') || 'null'); if (s && s.id && s.token && Number(s.exp) * 1000 > Date.now()) return s; } catch (e) {}
-    return null;
-  }
-  async function vault(action, body) {
-    var s = sesi(); if (!s) return { ok: false, error: 'sesi_tidak_valid' };
-    try {
-      var r = await supabaseClient.functions.invoke('tof-vault', { body: Object.assign({ action: action, profile_id: s.id, token: s.token }, body || {}) });
-      return r.error ? { ok: false, error: 'network' } : (r.data || { ok: false, error: 'empty' });
-    } catch (e) { return { ok: false, error: 'network' }; }
-  }
-  function toast(t) {
-    var el = document.createElement('div'); el.className = 'wp-toast'; el.textContent = t; document.body.appendChild(el);
-    setTimeout(function () { el.remove(); }, 2400);
-  }
-  function waktuArtikel(a) { return new Date(a.waktu_feed || a.tanggal).getTime(); }
-  function idPost(el) { return el.id.replace('post-card-', ''); }
-  function adalahPost(el) { return el && /^post-card-/.test(el.id || ''); }
-  function adalahKartu(el) { return el && el.classList && el.classList.contains('warta-post'); }
+  // Target fase disamakan dengan updateFaseProgress() di app.js
+  const FASE = [
+    { target: 10,     paket: "Pulsa / Kuota" },
+    { target: 500,    paket: "Teh / Kopi Sachet" },
+    { target: 1000,   paket: "Minyak Goreng / Gula" },
+    { target: 3000,   paket: "Kopi, Gula & Teh" },
+    { target: 10000,  paket: "Beras 5 Kg + Kopi" },
+    { target: 30000,  paket: "Beras + Paket Dapur" },
+    { target: 100000, paket: "Beras + Paket Dapur" }
+  ];
+  const angka = n => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 
-  async function muatArtikel() {
-    if (artikel !== null) return;
-    artikel = [];
-    // kolom opsional (waktu_feed, jumlah_komentar) bisa belum ada bila SQL belum dijalankan: coba berurutan
-    var daftarKolom = ['id,slug,judul,ringkasan,gambar,tanggal,waktu_feed,jumlah_komentar,penulis_id,sruput_count,cangkul_count', 'id,slug,judul,ringkasan,gambar,tanggal,waktu_feed,jumlah_komentar', 'id,slug,judul,ringkasan,gambar,tanggal,waktu_feed', 'id,slug,judul,ringkasan,gambar,tanggal'];
+  // Kartu fase: yang sudah lulus + satu yang sedang dikejar. Kartu bertambah saat fase baru terbuka.
+  function gambarFase(tof) {
+    let aktif = FASE.findIndex(f => tof < f.target);
+    const tamat = aktif === -1;
+    if (tamat) aktif = FASE.length - 1;
+    const sebelum = aktif > 0 ? FASE[aktif - 1].target : 0;
+    const pct = tamat ? 100 : Math.max(0, Math.min(100, (tof - sebelum) / (FASE[aktif].target - sebelum) * 100));
+
+    document.getElementById("faseList").innerHTML = FASE.slice(0, aktif + 1).map((f, i) => {
+      const lulus = tof >= f.target;
+      return `<div class="fase-item ${lulus ? "lulus" : "aktif"}">
+        <div class="fase-top"><span>Fase ${i + 1} · ${angka(f.target)} TOF</span><span>${lulus ? "✅ LULUS" : "🎯 BERJALAN"}</span></div>
+        <div>${lulus ? "Sudah terbukti" : "Kurang " + angka(f.target - tof) + " TOF lagi"}</div>
+        <span class="paket-tag">${f.paket}</span>
+      </div>`;
+    }).join("");
+
+    document.getElementById("faseBar").style.width = pct + "%";
+    document.getElementById("statusFase").textContent = tamat
+      ? "Semua fase terlampaui"
+      : "Menuju Fase " + (aktif + 1) + " · " + Math.floor(pct) + "%";
+    const terbuka = FASE.filter(f => tof >= f.target).pop();
+    document.getElementById("paketBulanIni").textContent = terbuka ? terbuka.paket : "Segera dibuka";
+  }
+
+  function tampilkanAset(profiles) {
+    const total = profiles.reduce((sum, u) =>
+      u.id === WALLET_DIKECUALIKAN ? sum : sum + (Number(u.saldo_tof) || 0), 0);
+    if (total <= 0) return;
+    document.getElementById("totalAsset").textContent = angka(total) + " TOF";
+    gambarFase(total);
+  }
+
+  // Sudah login: Nabung Ladang (alur QRIS di Dompet). Belum: daftar + persetujuan.
+  function aturTombolNabung() {
+    const btn = document.getElementById("btnNabung");
+    let masuk = false;
+    try { masuk = !!localStorage.getItem("tof_wallet"); } catch (e) {}
+    btn.href = masuk ? "html/dompet.html?nabung=1" : "index-utama.html?daftar=1";
+    btn.textContent = masuk ? "🌱 Nabung Ladang" : "🪙 Ikut Nabung Receh";
+  }
+
+  async function muatRingkasanBeranda() {
     try {
-      for (var i = 0; i < daftarKolom.length; i++) {
-        var r = await supabaseClient.from('artikel').select(daftarKolom[i]).eq('terbit', true).order('tanggal', { ascending: false }).limit(30);
-        if (!r.error && r.data) { artikel = r.data; break; }
+      if (typeof supabaseClient === "undefined") return;
+
+      const { data: profiles, error } = await supabaseClient
+        .from("profiles")
+        .select("id, username, avatar_url, saldo_tof");
+
+      if (error || !profiles) return;
+
+      tampilkanAset(profiles);
+
+      const stackEl = document.getElementById("avatarStack");
+      const countEl = document.getElementById("wargaCount");
+      if (stackEl) {
+        stackEl.innerHTML = "";
+        profiles.slice(0, 14).forEach(u => {
+          const img = document.createElement("img");
+          img.src = u.avatar_url || "aset/favicon.png";
+          img.alt = u.username || "Warga";
+          img.title = "@" + (u.username || "warga");
+          img.className = "avatar-item";
+          img.onclick = () => { window.location.href = "profile.html?u=" + encodeURIComponent(u.username || ""); };
+          stackEl.appendChild(img);
+        });
       }
-      var sx = sesi();   // apresiasi yang sudah kuberikan (agar tombolnya bertanda); gagal = abaikan
-      if (sx && artikel && artikel.length) {
-        var rr = await supabaseClient.from('reaksi_konten').select('konten_id,type').eq('jenis_konten', 'artikel').eq('user_id', sx.id);
-        if (rr && rr.data) rr.data.forEach(function (x) { reaksiSaya[String(x.konten_id)] = x.type; });
+      if (countEl) {
+        countEl.textContent = profiles.length + " warga terhubung";
       }
-    } catch (e) {}
-  }
 
-  // waktu posting tidak tersimpan di tampilan, jadi diambil sekali per posting yang belum diketahui
-  async function lengkapiWaktu() {
-    var ids = [];
-    Array.prototype.forEach.call(feed.children, function (el) { if (adalahPost(el) && !(idPost(el) in waktuPost)) ids.push(idPost(el)); });
-    if (!ids.length) return;
-    try {
-      var r = await supabaseClient.from('contributions').select('id,created_at').in('id', ids);
-      if (r.data) r.data.forEach(function (p) { waktuPost[String(p.id)] = new Date(p.created_at).getTime(); });
-    } catch (e) {}
-  }
-
-  var kartuCache = {};
-  var reaksiSaya = {};   // id artikel -> 'sruput' | 'cangkul' (apresiasi yang sudah kuberikan)
-  function pasangToolbar(d) {
-    if (!adaAdmin || d.querySelector('.wp-atur')) return;
-    var t = document.createElement('div'); t.className = 'wp-atur';
-    t.innerHTML = '<button type="button" data-geser="atas" title="Naikkan ke paling atas">⏫</button><button type="button" data-geser="naik" title="Naik satu langkah">▲</button><button type="button" data-geser="turun" title="Turun satu langkah">▼</button>';
-    d.insertBefore(t, d.firstChild);
-  }
-  function buatKartu(a, t) {
-    var d = kartuCache[a.id];
-    if (!d) {
-      d = document.createElement('div');
-      d.className = 'warta-post'; d.dataset.id = a.id;
-      d.dataset.pemilik = a.penulis_id || ''; d.dataset.sudah = reaksiSaya[a.id] || '';
-      var tgl = new Date(a.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-      var cover = /^https:\/\//i.test(a.gambar || '') ? '<img class="wp-cover" src="' + esc(a.gambar) + '" alt="">' : '';
-      d.innerHTML =
-        '<a class="wp-isi" href="' + HALAMAN + '?a=' + encodeURIComponent(a.slug) + '">' +
-          '<span class="wp-kicker">📰 WARTA TOFARMER</span>' +
-          '<div class="wp-judul">' + esc(a.judul) + '</div>' +
-          (a.ringkasan ? '<div class="wp-ringkas">' + esc(a.ringkasan) + '</div>' : '') +
-          cover +
-          '<div class="wp-baca"><span>' + tgl + '</span><b>Baca selengkapnya →</b></div>' +
-        '</a>' +
-        '<div class="wp-aksi"><button type="button" data-komentar="1">💬 <span class="wp-jml">' + (a.jumlah_komentar || 0) + '</span> Komentar</button>' +
-          '<button type="button" data-rx="sruput"' + (reaksiSaya[a.id] === 'sruput' ? ' class="sudah"' : '') + '>☕ <span class="wp-rx-n">' + (a.sruput_count || 0) + '</span> Sruput</button>' +
-          '<button type="button" data-rx="cangkul"' + (reaksiSaya[a.id] === 'cangkul' ? ' class="sudah"' : '') + '>⛏️ <span class="wp-rx-n">' + (a.cangkul_count || 0) + '</span> Cangkul</button></div>' +
-        '<div class="wp-komentar" style="display:none"></div>';
-      kartuCache[a.id] = d;
-    }
-    d.dataset.waktu = String(t);
-    pasangToolbar(d);
-    return d;
-  }
-
-  function pasang() {
-    obs.disconnect();
-    Array.prototype.slice.call(feed.children).forEach(function (n) { if (adalahKartu(n)) n.remove(); });
-    var posts = Array.prototype.filter.call(feed.children, adalahPost);
-    var semuaMuat = (typeof feedAllLoaded !== 'undefined') && feedAllLoaded;
-    var tMin = Infinity;
-    posts.forEach(function (el) { var t = waktuPost[idPost(el)]; if (t != null && t < tMin) tMin = t; });
-    var penutup = document.getElementById('feedLoadingMore');
-    (artikel || []).slice().sort(function (a, b) { return waktuArtikel(b) - waktuArtikel(a); }).forEach(function (a) {
-      var t = waktuArtikel(a);
-      // posting lama dimuat bertahap: kartu yang lebih tua dari posting termuat menunggu sampai digulir ke sana
-      if (!semuaMuat && !(posts.length && t >= tMin)) return;
-      var target = null;
-      for (var i = 0; i < posts.length; i++) { var tp = waktuPost[idPost(posts[i])]; if (tp != null && tp < t) { target = posts[i]; break; } }
-      feed.insertBefore(buatKartu(a, t), target || penutup || null);
-    });
-    obs.observe(feed, { childList: true });
-  }
-
-  async function susun() {
-    var ae = document.activeElement;   // jangan menata ulang saat pengguna sedang mengetik di kartu Warta
-    if (ae && /^(TEXTAREA|INPUT)$/.test(ae.tagName) && ae.closest && ae.closest('.warta-post')) { clearTimeout(jadwal); jadwal = setTimeout(susun, 1500); return; }
-    if (sibuk) { ulang = true; return; }
-    sibuk = true;
-    try { await muatArtikel(); await lengkapiWaktu(); pasang(); }
-    finally { sibuk = false; if (ulang) { ulang = false; clearTimeout(jadwal); jadwal = setTimeout(susun, 60); } }
-  }
-
-  async function cekAdmin() {
-    if (!sesi()) return;
-    var r = await vault('artikel_admin_cek');
-    if (r && r.ok) { adaAdmin = true; Object.keys(kartuCache).forEach(function (k) { pasangToolbar(kartuCache[k]); }); pasang(); }
-  }
-
-  async function geser(kartu, arah) {
-    var id = kartu.dataset.id, body;
-    if (arah === 'atas') { body = { id: id, mode: 'atas' }; }
-    else {
-      var sib = arah === 'naik' ? kartu.previousElementSibling : kartu.nextElementSibling;
-      while (sib && !adalahPost(sib) && !adalahKartu(sib)) sib = arah === 'naik' ? sib.previousElementSibling : sib.nextElementSibling;
-      if (!sib) { toast(arah === 'naik' ? 'Sudah paling atas' : 'Gulir ke bawah dulu agar postingan di bawahnya termuat'); return; }
-      var ts = adalahKartu(sib) ? Number(sib.dataset.waktu) : waktuPost[idPost(sib)];
-      if (ts == null || !isFinite(ts)) return;
-      body = { id: id, mode: 'waktu', waktu: new Date(arah === 'naik' ? ts + 1000 : ts - 1000).toISOString() };
-    }
-    var r = await vault('artikel_geser', body);
-    if (!r || !r.ok) { toast('Gagal menggeser' + (r && r.error === 'bukan_admin' ? ': bukan pengurus' : '')); return; }
-    (artikel || []).forEach(function (a) { if (String(a.id) === String(id)) a.waktu_feed = r.waktu; });
-    pasang();
-    var baru = feed.querySelector('.warta-post[data-id="' + id + '"]');
-    if (baru && baru.scrollIntoView) baru.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-
-  // Komentar di kartu Warta: dimuat saat pertama dibuka (komponen js/warta-komentar.js)
-  var PESAN_RX = {
-    karya_sendiri: 'Tidak bisa memberi apresiasi di tulisan sendiri 😄',
-    sudah_bereaksi: 'Kamu sudah memberi apresiasi pada tulisan ini 🌱',
-    unknown_action: 'Server belum diperbarui (tof-vault perlu di-deploy ulang).',
-    network: 'Jaringan bermasalah. Coba lagi.'
-  };
-  // Sruput / cangkul untuk artikel: satu akun satu reaksi, tidak di tulisan sendiri — diperiksa di SERVER (tof-vault: konten_react)
-  async function reaksi(btn) {
-    var kartu = btn.closest('.warta-post'); if (!kartu) return;
-    var s = sesi(); if (!s) { toast('Masuk dulu untuk memberi apresiasi 🌱'); return; }
-    var id = kartu.dataset.id, tipe = btn.getAttribute('data-rx');
-    if (kartu.dataset.pemilik && kartu.dataset.pemilik === s.id) { toast(PESAN_RX.karya_sendiri); return; }
-    if (kartu.dataset.sudah) { toast(PESAN_RX.sudah_bereaksi); return; }
-    if (kartu.dataset.rxsibuk) return;
-    kartu.dataset.rxsibuk = '1';
-    try {
-      var r = await vault('konten_react', { jenis: 'artikel', id: id, type: tipe });
-      if (!r || !r.ok) {
-        if (r && r.error === 'sudah_bereaksi') kartu.dataset.sudah = 'lain';
-        toast(PESAN_RX[r && r.error] || ('Gagal: ' + ((r && r.error) || 'tidak diketahui')));
-        return;
+      // Sama seperti app.js: minta server menyegarkan saldo (dibatasi server), lalu baca ulang
+      const { data: seg } = await supabaseClient.functions.invoke("tof-vault", { body: { action: "saldo_segarkan" } });
+      if (seg && seg.ok && seg.disegarkan) {
+        const { data: segar } = await supabaseClient.from("profiles").select("id, saldo_tof");
+        if (segar) tampilkanAset(segar);
       }
-      kartu.dataset.sudah = tipe; reaksiSaya[id] = tipe;
-      var n = btn.querySelector('.wp-rx-n'); if (n) n.textContent = (Number(n.textContent) || 0) + 1;
-      Array.prototype.forEach.call(kartu.querySelectorAll('[data-rx]'), function (b) { b.classList.toggle('sudah', b.getAttribute('data-rx') === tipe); });
-      (artikel || []).forEach(function (a) { if (String(a.id) === String(id)) a[tipe + '_count'] = (Number(a[tipe + '_count']) || 0) + 1; });
-    } finally { delete kartu.dataset.rxsibuk; }
-  }
-
-  function bukaKomentar(btn) {
-    var kartu = btn.closest('.warta-post'); if (!kartu) return;
-    var box = kartu.querySelector('.wp-komentar'); if (!box) return;
-    var buka = box.style.display === 'none';
-    box.style.display = buka ? 'block' : 'none';
-    if (buka && !box.dataset.siap && window.WartaKomentar) {
-      box.dataset.siap = '1';
-      WartaKomentar.pasang(box, kartu.dataset.id, { tema: 'terang', onJumlah: function (n) {
-        var j = kartu.querySelector('.wp-jml'); if (j) j.textContent = n;
-      } });
+    } catch (e) {
+      console.log("Ringkasan beranda:", e);
     }
   }
 
-  feed.addEventListener('click', function (e) {
-    var k = e.target.closest ? e.target.closest('[data-komentar]') : null;
-    if (k) { e.preventDefault(); e.stopPropagation(); bukaKomentar(k); return; }
-    var rx = e.target.closest ? e.target.closest('[data-rx]') : null;
-    if (rx && rx.closest('.warta-post')) { e.preventDefault(); e.stopPropagation(); reaksi(rx); return; }
-    var b = e.target.closest ? e.target.closest('[data-geser]') : null;
-    if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    var kartu = b.closest('.warta-post'); if (kartu) geser(kartu, b.getAttribute('data-geser'));
-  });
-
-  var obs = new MutationObserver(function (muts) {
-    var perlu = muts.some(function (m) {
-      return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && !adalahKartu(n); }) ||
-             Array.prototype.some.call(m.removedNodes, function (n) { return n.nodeType === 1 && !adalahKartu(n); });
-    });
-    if (!perlu) return;
-    clearTimeout(jadwal); jadwal = setTimeout(susun, 120);
-  });
-  obs.observe(feed, { childList: true });
-
-  document.addEventListener('DOMContentLoaded', function () { jadwal = setTimeout(susun, 500); setTimeout(cekAdmin, 800); });
-})();
-</script>
-
-<!-- ================= [VIDEO PENDEK DI FEED] kartu video di alur postingan, posisinya mengikuti waktu seperti kartu Warta =================
-     Pengurus bisa menggesernya (⏫ ▲ ▼) lewat tof-vault aksi video_geser. Aman bila tabel belum dibuat / gagal dimuat:
-     kartu tidak tampil dan beranda tetap jalan seperti biasa. Belum pernah digeser = tampil di paling atas. -->
-<!-- ================= [SROTT DARI TUBE.HTML DI FEED] kartu srott di alur postingan, klik langsung buka mode Srott di /tube.html#s=<id> ================= -->
-<script>
-(function () {
-  var feed = document.getElementById('feed');
-  if (!feed) return;
-  var HALAMAN_SROTT = '/tube.html';
-  var data = null, waktuStrip = null, terakhir = 0, memuat = false, adaAdmin = false;
-  var waktuPost = {}, jadwal = null, sibuk = false, ulang = false;
-
-  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
-  function sesi() {
-    try { var s = JSON.parse(localStorage.getItem('tof_session') || 'null'); if (s && s.id && s.token && Number(s.exp) * 1000 > Date.now()) return s; } catch (e) {}
-    return null;
-  }
-  async function vault(action, body) {
-    var s = sesi(); if (!s) return { ok: false, error: 'sesi_tidak_valid' };
-    try {
-      var r = await supabaseClient.functions.invoke('tof-vault', { body: Object.assign({ action: action, profile_id: s.id, token: s.token }, body || {}) });
-      return r.error ? { ok: false, error: 'network' } : (r.data || { ok: false, error: 'empty' });
-    } catch (e) { return { ok: false, error: 'network' }; }
-  }
-  function toast(t) {
-    var el = document.createElement('div'); el.className = 'wp-toast'; el.textContent = t; document.body.appendChild(el);
-    setTimeout(function () { el.remove(); }, 2400);
-  }
-  function idPost(el) { return el.id.replace('post-card-', ''); }
-  function adalahPost(el) { return el && /^post-card-/.test(el.id || ''); }
-  function adalahKartu(el) { return el && el.classList && el.classList.contains('warta-post'); }
-  function adalahStrip(el) { return el && el.id === 'video-strip'; }
-  function urlThumb(ytVideoId) {
-    return ytVideoId ? ('https://i.ytimg.com/vi/' + encodeURIComponent(ytVideoId) + '/hqdefault.jpg') : '';
-  }
-  function urlSrott(id) {
-    return HALAMAN_SROTT + (id ? ('#s=' + encodeURIComponent(id)) : '#s');
-  }
-
-  function bangun() {
-    var d = document.createElement('div');
-    d.id = 'video-strip'; d.className = 'vs-kartu';
-    var atur = adaAdmin
-      ? '<span class="vs-atur"><button type="button" data-vsgeser="atas" title="Naikkan ke paling atas">⏫</button><button type="button" data-vsgeser="naik" title="Naik satu langkah">▲</button><button type="button" data-vsgeser="turun" title="Turun satu langkah">▼</button></span>'
-      : '';
-    var linkBuka = data.length ? urlSrott(data[0].id) : urlSrott('');
-    // [TAMBAHAN] tombol kecil ke halaman ToFarmer Tube (YouTube versi kurator ToFarmer), memakai HALAMAN_SROTT tanpa #s
-    var tombolTube = '<a class="vs-unggah vs-tube" href="' + esc(HALAMAN_SROTT) + '" title="ToFarmer Tube: video pilihan kurator">' +
-      '<svg width="14" height="14" viewBox="0 0 32 32" style="display:block" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#0d1e14" stroke="#22c55e" stroke-width="2.5"/><polygon points="12,10 23,16 12,22" fill="#fde047"/></svg>TOF Tube</a>';
-    // [TAMBAHAN] baris asli diganti agar ada tombolTube:
-    // var h = '<div class="vs-kepala"><span class="vs-kicker">🌀 SROTT · TOF TUBE</span><span class="vs-kanan">' + atur +
-    var h = '<div class="vs-kepala"><span class="vs-kicker">🌀 SROTT · TOF TUBE</span><span class="vs-kanan">' + atur + tombolTube +
-      '<a class="vs-unggah" href="' + esc(linkBuka) + '">▶ Buka Srott</a></span></div>';
-    if (!data.length) {
-      h += '<div class="vs-kosong">Belum ada srott di ToFarmer Tube.</div>';
-    } else {
-      h += '<div class="vs-baris">' + data.map(function (v) {
-        var t = urlThumb(v.video_id);
-        var label = v.title || ('@' + (v.owner_username || 'srott'));
-        return '<a class="vs-item" href="' + esc(urlSrott(v.id)) + '" title="' + esc(label) + '">' +
-          (t ? '<img loading="lazy" alt="' + esc(label) + '" src="' + esc(t) + '">' : '<div class="vs-tanpa">🌀</div>') +
-          '<span class="vs-main">▶</span><span class="vs-nama">' + esc(label) + '</span></a>';
-      }).join('') + '</div>';
-    }
-    d.innerHTML = h;
-    return d;
-  }
-
-  async function lengkapiWaktu() {
-    var ids = [];
-    Array.prototype.forEach.call(feed.children, function (el) { if (adalahPost(el) && !(idPost(el) in waktuPost)) ids.push(idPost(el)); });
-    if (!ids.length) return;
-    try {
-      var r = await supabaseClient.from('contributions').select('id,created_at').in('id', ids);
-      if (r.data) r.data.forEach(function (p) { waktuPost[String(p.id)] = new Date(p.created_at).getTime(); });
-    } catch (e) {}
-  }
-
-  function pasang() {
-    if (data === null) return;
-    obs.disconnect();
-    try {
-      var lama = document.getElementById('video-strip'); if (lama) lama.remove();
-      var posts = Array.prototype.filter.call(feed.children, adalahPost);
-      var penutup = document.getElementById('feedLoadingMore');
-      var target = null, tampil = true;
-      if (waktuStrip == null) {
-        target = feed.firstChild;
-      } else {
-        var semuaMuat = (typeof feedAllLoaded !== 'undefined') && feedAllLoaded;
-        var tMin = Infinity;
-        posts.forEach(function (el) { var t = waktuPost[idPost(el)]; if (t != null && t < tMin) tMin = t; });
-        if (!semuaMuat && !(posts.length && waktuStrip >= tMin)) tampil = false;
-        else {
-          for (var i = 0; i < posts.length; i++) { var tp = waktuPost[idPost(posts[i])]; if (tp != null && tp < waktuStrip) { target = posts[i]; break; } }
-          if (!target) target = penutup || null;
-        }
-      }
-      if (tampil) feed.insertBefore(bangun(), target || null);
-    } finally { obs.observe(feed, { childList: true }); }
-  }
-
-  async function susun() {
-    if (sibuk) { ulang = true; return; }
-    sibuk = true;
-    try { if (waktuStrip != null) await lengkapiWaktu(); pasang(); }
-    finally { sibuk = false; if (ulang) { ulang = false; clearTimeout(jadwal); jadwal = setTimeout(susun, 60); } }
-  }
-
-  async function muat() {
-    if (memuat) return;
-    memuat = true;
-    try {
-      var r = await supabaseClient
-        .from('tof_yt_videos')
-        .select('id,video_id,title,owner_username,published_at')
-        .eq('is_short', true)
-        .order('published_at', { ascending: false })
-        .limit(12);
-      if (!r.error && Array.isArray(r.data)) {
-        data = r.data; terakhir = Date.now();
-        try {
-          var w = await supabaseClient.from('video_feed_atur').select('waktu_feed').eq('id', 1).maybeSingle();
-          waktuStrip = (w && w.data && w.data.waktu_feed) ? new Date(w.data.waktu_feed).getTime() : null;
-        } catch (e) {}
-        susun();
-      }
-    } catch (e) {}
-    memuat = false;
-  }
-
-  async function cekAdmin() {
-    if (!sesi()) return;
-    var r = await vault('artikel_admin_cek');
-    if (r && r.ok) { adaAdmin = true; pasang(); }
-  }
-
-  async function geser(arah) {
-    var kartu = document.getElementById('video-strip'); if (!kartu) return;
-    var body;
-    if (arah === 'atas') { body = { mode: 'atas' }; }
-    else {
-      await lengkapiWaktu();
-      var sib = arah === 'naik' ? kartu.previousElementSibling : kartu.nextElementSibling;
-      while (sib && !adalahPost(sib) && !adalahKartu(sib)) sib = arah === 'naik' ? sib.previousElementSibling : sib.nextElementSibling;
-      if (!sib) { toast(arah === 'naik' ? 'Sudah paling atas' : 'Gulir ke bawah dulu agar postingan di bawahnya termuat'); return; }
-      var ts = adalahKartu(sib) ? Number(sib.dataset.waktu) : waktuPost[idPost(sib)];
-      if (ts == null || !isFinite(ts)) { toast('Waktu postingan belum diketahui, coba lagi sebentar'); return; }
-      body = { mode: 'waktu', waktu: new Date(arah === 'naik' ? ts + 1000 : ts - 1000).toISOString() };
-    }
-    var r = await vault('video_geser', body);
-    if (!r || !r.ok) { toast('Gagal menggeser' + (r && r.error === 'bukan_admin' ? ': bukan pengurus' : '')); return; }
-    waktuStrip = new Date(r.waktu).getTime();
-    pasang();
-    var baru = document.getElementById('video-strip');
-    if (baru && baru.scrollIntoView) baru.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-
-  feed.addEventListener('click', function (ev) {
-    var b = ev.target.closest && ev.target.closest('[data-vsgeser]');
-    if (b && b.closest('#video-strip')) geser(b.getAttribute('data-vsgeser'));
-  });
-
-  var obs = new MutationObserver(function (muts) {
-    var perlu = muts.some(function (m) {
-      return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && !adalahKartu(n) && !adalahStrip(n); }) ||
-             Array.prototype.some.call(m.removedNodes, function (n) { return n.nodeType === 1 && !adalahKartu(n) && !adalahStrip(n); });
-    });
-    if (!perlu) return;
-    clearTimeout(jadwal); jadwal = setTimeout(susun, 150);
-    if (Date.now() - terakhir > 30000) muat();
-  });
-  obs.observe(feed, { childList: true });
-  setTimeout(muat, 600);
-  setTimeout(cekAdmin, 1200);
-})();
-</script>
-
-
-<!-- ================= PILAR POPUP ================= -->
-<div
-  id="pilarModal"
-  style="
-    position:fixed;
-    inset:0;
-    background:rgba(20,30,25,.45);
-    backdrop-filter:blur(6px);
-    display:none;
-    align-items:center;
-    justify-content:center;
-    z-index:9999;
-    padding:20px;
-  "
->
-
-  <div
-    style="
-      width:100%;
-      max-width:420px;
-      background:rgba(255,255,255,.92);
-      border-radius:24px;
-      padding:22px;
-      border:1px solid rgba(76,175,122,.12);
-      box-shadow:0 20px 50px rgba(0,0,0,.12);
-    "
-  >
-
-    <div style="text-align:center; margin-bottom:18px;">
-
-      <div style="font-size:42px;">
-        🌿
-      </div>
-
-      <h3 style="
-        color:#2f6f4e;
-        font-size:20px;
-        margin-top:8px;
-      ">
-        Pilih Pilar Tulisan
-      </h3>
-
-      <p style="
-        font-size:12px;
-        color:#6f7f76;
-        margin-top:6px;
-      ">
-        Vibes tulisanmu hari ini apa? ☕
-      </p>
-
-    </div>
-
-    <div
-      id="pilarOptions"
-      style="
-        display:grid;
-        gap:10px;
-      "
-    ></div>
-
-  </div>
-</div>
-<!-- FLOATING WHATSAPP -->
-<a
-  href="https://wa.me/6285228028131?text=Halo%20Admin%20ToFarmer%20🌿"
-  class="tof-wa-float"
-  target="_blank"
->
-  <img
-    src="https://cdn-icons-png.flaticon.com/512/733/733585.png"
-    alt="WA"
-  />
-</a>
-<script>
-document.getElementById("imageInput").addEventListener("change", function (e) {
-  const file = e.target.files?.[0];
-  const previewText = document.getElementById("imagePreviewText");
-
-  if (!file) {
-    previewText.innerText = "";
-    return;
-  }
-
-  let name = file.name;
-
-  if (name.length > 18) {
-    name = name.substring(0, 18) + "...";
-  }
-
-  previewText.innerText = "📷 " + name;
-});
-</script>
-<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "fbeb09b48aa346a8b215ec2407d8f021"}'></script><!-- End Cloudflare Web Analytics -->
-<script>
-// ===== [PENULIS] Dari halaman penulis -> daftar/masuk ToFarmer -> otomatis kembali ke halaman penulis =====
-(function () {
-  var KUNCI = 'tof_kembali_penulis', TUJUAN = '/html/tulis-artikel.html';
-  function baca() {
-    try { var o = JSON.parse(localStorage.getItem(KUNCI) || 'null'); if (o && o.url === TUJUAN && o.exp > Date.now()) return o; } catch (e) {}
-    try { localStorage.removeItem(KUNCI); } catch (e) {}
-    return null;
-  }
-  function sesiOk() {
-    try { var s = JSON.parse(localStorage.getItem('tof_session') || 'null'); return !!(s && s.id && s.token && Number(s.exp) * 1000 > Date.now()); } catch (e) { return false; }
-  }
-  document.addEventListener('DOMContentLoaded', function () {
-    if (!baca()) return;
-    var b = document.createElement('div');
-    b.style.cssText = 'max-width:760px;margin:0 auto 14px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#fff9e8,#eef7f1);border:1px solid rgba(201,162,39,.4);font-size:13px;color:#33433a;line-height:1.5;';
-    b.innerHTML = '✍️ <b>Daftar atau masuk dulu untuk jadi penulis Warta ToFarmer.</b> Setelah selesai, kamu otomatis kembali ke halaman penulis.' +
-      '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">' +
-      '<button type="button" id="bpMasuk" style="width:auto;margin:0;padding:8px 14px;">🔑 Masuk / Daftar sekarang</button>' +
-      '<button type="button" id="bpBatal" style="width:auto;margin:0;padding:8px 14px;background:#eee;color:#555;">Batal</button></div>';
-    var anchor = document.querySelector('.eco') || document.querySelector('.layout');
-    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor);
-    var pasang = document.getElementById('bpMasuk'), batal = document.getElementById('bpBatal');
-    if (pasang) pasang.onclick = function () { if (typeof connectWallet === 'function') connectWallet(); };
-    if (batal) batal.onclick = function () { try { localStorage.removeItem(KUNCI); } catch (e) {} b.remove(); clearInterval(t); };
-    var sudah = false;
-    var t = setInterval(function () {
-      if (sudah || !baca() || !sesiOk()) return;
-      sudah = true; clearInterval(t);
-      b.innerHTML = '✅ <b>Berhasil.</b> Membawamu kembali ke halaman penulis...';
-      setTimeout(function () { try { localStorage.removeItem(KUNCI); } catch (e) {} location.href = TUJUAN; }, 2500);
-    }, 800);
-  });
-})();
+  document.addEventListener("DOMContentLoaded", () => { aturTombolNabung(); muatRingkasanBeranda(); });
+  window.addEventListener("pageshow", aturTombolNabung);
 </script>
 </body>
 </html>
