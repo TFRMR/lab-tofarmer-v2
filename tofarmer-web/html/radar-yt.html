@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Radar Menoreh & Kulon Progo — ToFarmer</title>
+  <script>
+    // Wajib login (alur sama dengan tof-tube)
+    if (!localStorage.getItem('tof_wallet') || !localStorage.getItem('tof_login_username')) {
+      const tujuan = location.pathname + location.search;
+      localStorage.setItem('redirect_to', tujuan);
+      location.replace('/login.html?next=' + encodeURIComponent(tujuan));
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <style>
     :root {
       --bg-deep: #07110d;
@@ -128,22 +138,32 @@
       padding: 10px 24px;
       min-width: 220px;
     }
+    #map { height: 320px; border-radius: 10px; border: 1px solid var(--border-subtle); margin-bottom: 12px; position: relative; z-index: 0; }
+    .place-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .place-row input { flex: 1; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="topbar">
       <div class="brand">
-        <h1>Radar Video Lokal — Kulon Progo</h1>
-        <p>Arsip &amp; pantauan geotag tersimpan di Supabase (hemat kuota API)</p>
+        <h1>Radar Video Wilayah</h1>
+        <p>Arsip video bergeotag dari titik mana pun <span id="userBadge"></span></p>
       </div>
       <a href="/" class="back-link">&larr; Kembali ke ToFarmer</a>
     </div>
 
+    <div class="place-row">
+      <input type="text" id="place" placeholder="Cari tempat: Toraja, Ubud, Kyoto..." />
+      <button class="btn-secondary" id="btnPlace">Cari tempat</button>
+    </div>
+    <div id="map" aria-label="Pilih titik pantau di peta"></div>
+
     <div class="filter-panel">
       <div class="field">
-        <label for="coords">Titik Pantau Wilayah</label>
+        <label for="coords">Titik Cepat</label>
         <select id="coords">
+          <option value="">Titik pilihan di peta</option>
           <option value="-7.7689,110.1636" selected>Girimulyo / Menoreh Tengah</option>
           <option value="-7.6845,110.1752">Samigaluh / Menoreh Utara</option>
           <option value="-7.8180,110.1980">Pengasih / Nanggulan / Kalibawang</option>
@@ -158,6 +178,10 @@
           <option value="5km">5 km</option>
           <option value="10km" selected>10 km</option>
           <option value="15km">15 km</option>
+          <option value="25km">25 km</option>
+          <option value="50km">50 km</option>
+          <option value="100km">100 km</option>
+          <option value="250km">250 km</option>
         </select>
       </div>
 
@@ -168,7 +192,8 @@
 
       <div class="actions">
         <button class="btn-primary" id="btnLoad">Muat Arsip</button>
-        <button class="btn-secondary" id="btnSync" title="Panggil YouTube API (100 unit)">Sync API</button>
+        <button class="btn-secondary" id="btnSync" title="Cari video terbaru di YouTube">Cari di YouTube</button>
+        <button class="btn-secondary" id="btnOlder" disabled>Gali lebih lama</button>
       </div>
     </div>
 
@@ -188,8 +213,14 @@
     </div>
   </div>
 
-  <script>
-    const SUPABASE_FUNCTION_URL = "https://afpzddwuikvwsedzgsee.supabase.co/functions/v1/radar-yt";
+  <script type="module">
+    import { supabase } from '/js/supabase-client.js';
+
+    const FUNCTION_NAME = "radar-wilayah";
+    const currentWallet = localStorage.getItem("tof_wallet") || "";
+    const currentUsername = localStorage.getItem("tof_login_username") || "";
+    let nextPageToken = "";
+    let lat = -7.7689, lng = 110.1636;
     const PAGE_SIZE = 12;
 
     let currentOffset = 0;
@@ -209,6 +240,10 @@
       return txt.value;
     }
 
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
     function renderCards(items) {
       items.forEach((row) => {
         const title = decodeHtml(row.title);
@@ -220,10 +255,10 @@
         const card = document.createElement("div");
         card.className = "video-card";
         card.innerHTML = `
-          <img src="${row.thumbnail_url || ""}" alt="" loading="lazy" />
+          <img src="${escapeHtml(row.thumbnail_url)}" alt="" loading="lazy" />
           <div class="video-info">
-            <div class="video-title">${title}</div>
-            <div class="video-meta">${channel} &bull; ${dateStr}</div>
+            <div class="video-title">${escapeHtml(title)}</div>
+            <div class="video-meta">${escapeHtml(channel)} &bull; ${dateStr} &bull; ${Number(row.distance_km).toFixed(1)} km<br>Ditemukan oleh ${escapeHtml(row.found_by)}</div>
           </div>
         `;
         card.addEventListener("click", () => {
@@ -236,7 +271,7 @@
       });
     }
 
-    async function fetchPage({ reset = false, sync = false } = {}) {
+    async function fetchPage({ reset = false, sync = false, older = false } = {}) {
       if (isLoading) return;
       isLoading = true;
 
@@ -245,18 +280,8 @@
         videoGrid.innerHTML = "";
       }
 
-      const coords = document.getElementById("coords").value;
       const radius = document.getElementById("radius").value;
       const q = document.getElementById("keyword").value.trim();
-
-      const params = new URLSearchParams({
-        coords,
-        radius,
-        q,
-        offset: String(currentOffset),
-        limit: String(PAGE_SIZE),
-      });
-      if (sync) params.set("sync", "1");
 
       statusBar.textContent = sync
         ? "Menyinkronkan ke YouTube API & menyimpan ke Supabase..."
@@ -265,24 +290,29 @@
       btnLoadMore.disabled = true;
 
       try {
-        const res = await fetch(`${SUPABASE_FUNCTION_URL}?${params.toString()}`);
-        const data = await res.json();
+        const { data, error } = await supabase.functions.invoke(FUNCTION_NAME, {
+          body: {
+            lat, lng, radius_km: parseFloat(radius), q,
+            offset: currentOffset, limit: PAGE_SIZE,
+            sync, page_token: older ? nextPageToken : "",
+            username: currentUsername, wallet: currentWallet,
+          },
+        });
 
-        if (!res.ok || data.error) {
-          statusBar.textContent = `Gagal: ${data.error || "Kesalahan server"}`;
+        if (error || !data || data.error) {
+          statusBar.textContent = `Gagal: ${data?.error || error?.message || "Kesalahan server"}`;
           return;
         }
+        if (sync) nextPageToken = data.nextPageToken || "";
 
         const items = data.items || [];
         totalItems = data.total || 0;
         renderCards(items);
         currentOffset += items.length;
 
-        const syncNote = data.syncedFromApi
-          ? " (baru disinkron dari YouTube API)"
-          : data.apiError
-            ? ` (pakai cache DB; API: ${data.apiError})`
-            : " (hemat 0 unit API)";
+        const syncNote = data.apiError
+          ? ` (arsip saja; ${data.apiError})`
+          : sync ? ` (${data.found} video didapat dari YouTube)` : "";
 
         statusBar.textContent = `Ditampilkan ${currentOffset} dari ${totalItems} video tersimpan${syncNote}.`;
         btnLoadMore.style.display = currentOffset < totalItems ? "inline-block" : "none";
@@ -291,6 +321,7 @@
       } finally {
         isLoading = false;
         btnLoadMore.disabled = false;
+        document.getElementById("btnOlder").disabled = !nextPageToken;
       }
     }
 
@@ -300,6 +331,49 @@
     document.getElementById("btnClosePlayer").addEventListener("click", () => {
       ytPlayer.src = "";
       playerStage.style.display = "none";
+    });
+
+    // Peta, titik pantau, dan radius
+    document.getElementById("userBadge").textContent = `— 👤 ${currentUsername}`;
+    const radiusEl = document.getElementById("radius");
+    const coordsEl = document.getElementById("coords");
+    const map = L.map("map").setView([lat, lng], 11);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
+    const circle = L.circle([lat, lng], { radius: 10000, color: "#d4af37" }).addTo(map);
+
+    function setPoint(a, b) {
+      lat = a; lng = b; nextPageToken = "";
+      document.getElementById("btnOlder").disabled = true;
+      circle.setLatLng([lat, lng]).setRadius(parseFloat(radiusEl.value) * 1000);
+      map.fitBounds(circle.getBounds());
+    }
+
+    map.on("click", (e) => {
+      const p = e.latlng.wrap();
+      coordsEl.value = "";
+      setPoint(p.lat, p.lng);
+      fetchPage({ reset: true });
+    });
+    coordsEl.addEventListener("change", () => {
+      if (!coordsEl.value) return;
+      setPoint(...coordsEl.value.split(",").map(Number));
+      fetchPage({ reset: true });
+    });
+    radiusEl.addEventListener("change", () => { setPoint(lat, lng); fetchPage({ reset: true }); });
+    document.getElementById("keyword").addEventListener("input", () => { nextPageToken = ""; document.getElementById("btnOlder").disabled = true; });
+    document.getElementById("btnOlder").addEventListener("click", () => fetchPage({ reset: true, sync: true, older: true }));
+
+    document.getElementById("btnPlace").addEventListener("click", async () => {
+      const name = document.getElementById("place").value.trim();
+      if (!name) return;
+      try {
+        const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(name));
+        const [hit] = await r.json();
+        if (!hit) { statusBar.textContent = "Tempat tidak ditemukan, coba nama lain."; return; }
+        coordsEl.value = "";
+        setPoint(Number(hit.lat), Number(hit.lon));
+        fetchPage({ reset: true });
+      } catch { statusBar.textContent = "Pencarian tempat gagal."; }
     });
 
     // Muat arsip DB saat buka halaman (0 unit API)
