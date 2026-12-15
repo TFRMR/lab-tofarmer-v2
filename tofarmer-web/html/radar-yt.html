@@ -221,6 +221,9 @@
     const currentUsername = localStorage.getItem("tof_login_username") || "";
     let nextPageToken = "";
     let lat = -7.7689, lng = 110.1636;
+    let urutan = "acak", seed = "";
+    const angka = (n) => n == null ? "–" : new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+    const statistik = (row) => `${angka(row.view_count)} tayangan, ${angka(row.like_count)} suka, ${angka(row.subscriber_count)} subscriber`;
     const PAGE_SIZE = 12;
 
     let currentOffset = 0;
@@ -258,13 +261,13 @@
           <img src="${escapeHtml(row.thumbnail_url)}" alt="" loading="lazy" />
           <div class="video-info">
             <div class="video-title">${escapeHtml(title)}</div>
-            <div class="video-meta">${escapeHtml(channel)} &bull; ${dateStr} &bull; ${Number(row.distance_km).toFixed(1)} km<br>Ditemukan oleh ${escapeHtml(row.found_by)}</div>
+            <div class="video-meta">${escapeHtml(channel)} &bull; ${dateStr} &bull; ${Number(row.distance_km).toFixed(1)} km<br>${statistik(row)}<br>Ditemukan oleh ${escapeHtml(row.found_by)}</div>
           </div>
         `;
         card.addEventListener("click", () => {
           playerStage.style.display = "block";
           ytPlayer.src = `https://www.youtube.com/embed/${row.video_id}?autoplay=1&rel=0`;
-          playerTitle.textContent = `${title} — ${channel}`;
+          playerTitle.textContent = `${title} — ${channel} (${statistik(row)})`;
           playerStage.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
         videoGrid.appendChild(card);
@@ -278,6 +281,9 @@
       if (reset) {
         currentOffset = 0;
         videoGrid.innerHTML = "";
+        // Muat ulang = kocok baru; sesudah sync = temuan baru di atas
+        urutan = sync ? "baru" : "acak";
+        seed = Math.random().toString(36).slice(2);
       }
 
       const radius = document.getElementById("radius").value;
@@ -294,6 +300,7 @@
           body: {
             lat, lng, radius_km: parseFloat(radius), q,
             offset: currentOffset, limit: PAGE_SIZE,
+            urutan, seed,
             sync, page_token: older ? nextPageToken : "",
             username: currentUsername, wallet: currentWallet,
           },
