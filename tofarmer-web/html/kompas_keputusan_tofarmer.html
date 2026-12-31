@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kompas Keputusan ToFarmer — Admin</title>
+
   <style>
     :root {
       --bg-deep: #070e0a;
@@ -21,6 +23,7 @@
     }
 
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -33,204 +36,524 @@
       line-height: 1.5;
     }
 
-    .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 64px; }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
 
     .topbar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
       padding: 16px 18px;
       background: linear-gradient(135deg, rgba(13, 30, 20, 0.96), rgba(7, 14, 10, 0.96));
       border: 1px solid var(--border-gold);
       border-radius: var(--radius);
       margin-bottom: 16px;
     }
-    .brand-title { margin: 0; font-size: 1.2rem; color: var(--gold-bright); }
-    .brand-sub { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.2rem;
+      color: var(--gold-bright);
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
     .pill {
-      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem;
-      border: 1px solid var(--border); background: rgba(74, 222, 128, 0.08);
-      color: var(--green); font-family: ui-monospace, Menlo, monospace;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: rgba(74, 222, 128, 0.08);
+      color: var(--green);
+      font-family: ui-monospace, Menlo, monospace;
     }
 
     .card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
     }
-    .card-title { margin: 0 0 8px; font-size: 1rem; color: var(--gold-bright); }
-    .kecil { font-size: 0.84rem; color: var(--muted); }
-    .mono { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
 
-    .lbl { display: block; font-size: 0.84rem; font-weight: 600; margin: 10px 0 4px; }
-    .inp, textarea, select {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid rgba(74, 222, 128, 0.28); background: var(--bg-deep);
-      color: var(--text); font-size: 0.92rem;
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: var(--gold-bright);
     }
+
+    .kecil {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .mono {
+      font-family: ui-monospace, Menlo, monospace;
+      word-break: break-all;
+    }
+
+    .lbl {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+
+    .inp, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(74, 222, 128, 0.28);
+      background: var(--bg-deep);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
     .inp:focus, textarea:focus, select:focus {
-      outline: none; border-color: var(--gold);
+      outline: none;
+      border-color: var(--gold);
       box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.18);
     }
 
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 16px; border-radius: 10px; border: 1px solid transparent;
-      font-weight: 700; font-size: 0.9rem; cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
     }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .btn-grad {
       background: linear-gradient(135deg, #15803d 0%, #4ade80 52%, #eab308 100%);
       color: #07120b;
       box-shadow: 0 4px 18px rgba(74, 222, 128, 0.22);
     }
-    .btn-hijau { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.4); color: var(--green); }
-    .btn-abu { background: rgba(156, 184, 167, 0.12); border-color: rgba(156, 184, 167, 0.3); color: var(--text); }
 
-    .aksi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .galat { color: var(--red); font-size: 0.86rem; margin-top: 8px; min-height: 1.2em; }
-    .sukses { color: var(--green); font-size: 0.86rem; margin-top: 8px; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .stat { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .stat-val { font-size: 1.35rem; font-weight: 800; color: var(--gold-bright); }
-    .stat-lbl { font-size: 0.78rem; color: var(--muted); }
-
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .tab {
-      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--bg-card); color: var(--muted); font-weight: 600; font-size: 0.86rem; cursor: pointer;
+    .btn-hijau {
+      background: rgba(74, 222, 128, 0.14);
+      border-color: rgba(74, 222, 128, 0.4);
+      color: var(--green);
     }
+
+    .btn-abu {
+      background: rgba(156, 184, 167, 0.12);
+      border-color: rgba(156, 184, 167, 0.3);
+      color: var(--text);
+    }
+
+    .aksi {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .galat {
+      color: var(--red);
+      font-size: 0.86rem;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+
+    .sukses {
+      color: var(--green);
+      font-size: 0.86rem;
+      margin-top: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+
+    .stat-lbl {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
     .tab.aktif {
       background: linear-gradient(135deg, rgba(74, 222, 128, 0.22), rgba(234, 179, 8, 0.22));
-      border-color: var(--gold); color: var(--gold-bright);
+      border-color: var(--gold);
+      color: var(--gold-bright);
     }
 
     .pilar-box {
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 14px; margin-bottom: 12px; background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background: var(--bg-card-2);
     }
-    .pilar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .pilar-name { font-weight: 700; color: var(--gold-bright); font-size: 0.96rem; }
 
-    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
-    .b-hijau { background: rgba(74, 222, 128, 0.18); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.4); }
-    .b-kuning { background: rgba(234, 179, 8, 0.18); color: var(--gold-bright); border: 1px solid rgba(234, 179, 8, 0.45); }
-    .b-merah { background: rgba(248, 113, 113, 0.18); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.4); }
+    .pilar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .pilar-name {
+      font-weight: 700;
+      color: var(--gold-bright);
+      font-size: 0.96rem;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .b-hijau {
+      background: rgba(74, 222, 128, 0.18);
+      color: var(--green);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+    }
+
+    .b-kuning {
+      background: rgba(234, 179, 8, 0.18);
+      color: var(--gold-bright);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+    }
+
+    .b-merah {
+      background: rgba(248, 113, 113, 0.18);
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
 
     .cek-item {
-      display: flex; gap: 10px; align-items: flex-start;
-      padding: 8px 0; border-top: 1px solid rgba(74, 222, 128, 0.12); cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 8px 0;
+      border-top: 1px solid rgba(74, 222, 128, 0.12);
+      cursor: pointer;
     }
-    .cek-item:first-of-type { border-top: none; }
-    .cek-item input[type="checkbox"] { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--gold); flex-shrink: 0; }
 
-    .perakit-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    .chip-kata {
-      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-gold);
-      background: rgba(234, 179, 8, 0.1); color: var(--gold-bright); font-size: 0.8rem; cursor: pointer;
+    .cek-item:first-of-type {
+      border-top: none;
     }
+
+    .cek-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .perakit-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .chip-kata {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-gold);
+      background: rgba(234, 179, 8, 0.1);
+      color: var(--gold-bright);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
     .riwayat-item {
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; margin-bottom: 10px; background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--bg-card-2);
     }
   </style>
 </head>
+
 <body>
   <div class="wrap">
+
     <header class="topbar">
       <div>
         <h1 class="brand-title">Kompas Keputusan ToFarmer</h1>
-        <p class="brand-sub">4 Pilar Kalijaga × 5 Pilar Resmi · Edge Function <code>tof-vault</code></p>
+        <p class="brand-sub">
+          4 Pilar Kalijaga × 5 Pilar Resmi · Edge Function
+          <code>tof-vault</code>
+        </p>
       </div>
       <div class="pill" id="statusDompet">Dompet: memuat…</div>
     </header>
 
     <section class="card" id="gerbang">
       <h2 class="card-title">Masuk Pengurus (PIN 6 Digit)</h2>
+
       <p class="kecil">
-        Menggunakan dompet aktif di <code>localStorage.getItem("tof_wallet")</code> dan memverifikasi PIN 2 pengurus di server lewat <code>tof-vault</code>.
+        Menggunakan dompet aktif di
+        <code>localStorage.getItem("tof_wallet")</code>
+        dan memverifikasi PIN 2 pengurus di server lewat
+        <code>tof-vault</code>.
       </p>
+
       <label class="lbl" for="pinPengurus">PIN Pengurus</label>
-      <input class="inp" id="pinPengurus" type="password" inputmode="numeric" maxlength="6" placeholder="6 digit PIN" autocomplete="off" />
+
+      <input
+        class="inp"
+        id="pinPengurus"
+        type="password"
+        inputmode="numeric"
+        maxlength="6"
+        placeholder="6 digit PIN"
+        autocomplete="off"
+      />
+
       <div class="aksi">
-        <button class="btn btn-grad" id="btnBuka" type="button">Buka Kompas</button>
+        <button class="btn btn-grad" id="btnBuka" type="button">
+          Buka Kompas
+        </button>
       </div>
+
       <div class="galat" id="galatGerbang"></div>
     </section>
 
     <main id="isi" hidden>
+
       <div class="stats">
-        <div class="stat"><div class="stat-val" id="skorTotal">0 / 20</div><div class="stat-lbl">Skor Checklist</div></div>
-        <div class="stat"><div class="stat-val" id="statusKompas">-</div><div class="stat-lbl">Rekomendasi</div></div>
-        <div class="stat"><div class="stat-val" id="jumlahRiwayat">0</div><div class="stat-lbl">Evaluasi Tersimpan</div></div>
+        <div class="stat">
+          <div class="stat-val" id="skorTotal">0 / 20</div>
+          <div class="stat-lbl">Skor Checklist</div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-val" id="statusKompas">-</div>
+          <div class="stat-lbl">Rekomendasi</div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-val" id="jumlahRiwayat">0</div>
+          <div class="stat-lbl">Evaluasi Tersimpan</div>
+        </div>
       </div>
 
       <nav class="tabs">
-        <button class="tab aktif" data-tab="evaluasi" type="button">Evaluasi &amp; Ceklist</button>
-        <button class="tab" data-tab="riwayat" type="button">Riwayat Supabase</button>
+        <button class="tab aktif" data-tab="evaluasi" type="button">
+          Evaluasi &amp; Ceklist
+        </button>
+
+        <button class="tab" data-tab="riwayat" type="button">
+          Riwayat Supabase
+        </button>
       </nav>
 
       <section id="tab-evaluasi">
+
         <div class="card">
           <h2 class="card-title">1. Langkah / Keputusan</h2>
+
           <div class="grid-2">
             <div>
-              <label class="lbl" for="judulKeputusan">Judul Keputusan</label>
-              <input class="inp" id="judulKeputusan" placeholder="mis. Uji coba kompos parit di petak B" />
+              <label class="lbl" for="judulKeputusan">
+                Judul Keputusan
+              </label>
+
+              <input
+                class="inp"
+                id="judulKeputusan"
+                placeholder="mis. Uji coba kompos parit di petak B"
+              />
             </div>
+
             <div>
               <label class="lbl" for="pilarUtama">Pilar Utama</label>
+
               <select class="inp" id="pilarUtama">
-                <option value="Pilar 1: Komunitas & Narasi Kreatif">Pilar 1: Komunitas &amp; Narasi Kreatif</option>
-                <option value="Pilar 2: Inovasi & Rekayasa Teknologi">Pilar 2: Inovasi &amp; Rekayasa Teknologi</option>
-                <option value="Pilar 3: Ladang Belajar">Pilar 3: Ladang Belajar</option>
-                <option value="Pilar 4: Finansial & Investasi">Pilar 4: Finansial &amp; Investasi</option>
-                <option value="Pilar 5: Refleksi Petapa">Pilar 5: Refleksi Petapa</option>
+                <option value="Pilar 1: Komunitas & Narasi Kreatif">
+                  Pilar 1: Komunitas &amp; Narasi Kreatif
+                </option>
+
+                <option value="Pilar 2: Inovasi & Rekayasa Teknologi">
+                  Pilar 2: Inovasi &amp; Rekayasa Teknologi
+                </option>
+
+                <option value="Pilar 3: Ladang Belajar">
+                  Pilar 3: Ladang Belajar
+                </option>
+
+                <option value="Pilar 4: Finansial & Investasi">
+                  Pilar 4: Finansial &amp; Investasi
+                </option>
+
+                <option value="Pilar 5: Refleksi Petapa">
+                  Pilar 5: Refleksi Petapa
+                </option>
               </select>
             </div>
           </div>
+
           <label class="lbl" for="konteksKeputusan">Konteks</label>
-          <textarea class="inp" id="konteksKeputusan" rows="2" placeholder="Kondisi lapangan, kas, atau batasan saat ini…"></textarea>
+
+          <textarea
+            class="inp"
+            id="konteksKeputusan"
+            rows="2"
+            placeholder="Kondisi lapangan, kas, atau batasan saat ini…"
+          ></textarea>
         </div>
 
         <div class="card">
-          <h2 class="card-title">2. Ceklist 5 Pilar Resmi × 4 Filter Kalijaga</h2>
+          <h2 class="card-title">
+            2. Ceklist 5 Pilar Resmi × 4 Filter Kalijaga
+          </h2>
+
           <div id="daftarChecklist"></div>
         </div>
 
         <div class="card">
           <h2 class="card-title">3. Perakit Kata Evaluasi</h2>
-          <div class="perakit-bar" id="bankKata"></div>
-          <textarea class="inp" id="catatanEvaluasi" rows="4" placeholder="Rakit ringkasan evaluasi di sini…"></textarea>
 
-          <label class="lbl" for="pratinjauJson">Payload Data Evaluasi</label>
-          <textarea class="inp mono" id="pratinjauJson" rows="6" readonly></textarea>
+          <div class="perakit-bar" id="bankKata"></div>
+
+          <textarea
+            class="inp"
+            id="catatanEvaluasi"
+            rows="4"
+            placeholder="Rakit ringkasan evaluasi di sini…"
+          ></textarea>
+
+          <label class="lbl" for="pratinjauJson">
+            Payload Data Evaluasi
+          </label>
+
+          <textarea
+            class="inp mono"
+            id="pratinjauJson"
+            rows="6"
+            readonly
+          ></textarea>
 
           <div class="aksi">
-            <button class="btn btn-grad" id="btnSimpanSupabase" type="button">Simpan ke Supabase</button>
-            <button class="btn btn-hijau" id="btnSalinRingkasan" type="button">Salin Ringkasan</button>
-            <button class="btn btn-abu" id="btnResetForm" type="button">Reset</button>
+            <button class="btn btn-grad" id="btnSimpanSupabase" type="button">
+              Simpan ke Supabase
+            </button>
+
+            <button class="btn btn-hijau" id="btnSalinRingkasan" type="button">
+              Salin Ringkasan
+            </button>
+
+            <button class="btn btn-abu" id="btnResetForm" type="button">
+              Reset
+            </button>
           </div>
+
           <div id="pesanSimpan"></div>
         </div>
+
       </section>
 
       <section id="tab-riwayat" hidden>
         <div class="card">
+
           <div class="pilar-head">
-            <h2 class="card-title" style="margin:0;">Riwayat Evaluasi</h2>
-            <button class="btn btn-hijau" id="btnMuatUlangRiwayat" type="button">Muat Ulang</button>
+            <h2 class="card-title" style="margin:0;">
+              Riwayat Evaluasi
+            </h2>
+
+            <button
+              class="btn btn-hijau"
+              id="btnMuatUlangRiwayat"
+              type="button"
+            >
+              Muat Ulang
+            </button>
           </div>
-          <div id="listRiwayat" class="kecil">Belum dimuat.</div>
+
+          <div id="listRiwayat" class="kecil">
+            Belum dimuat.
+          </div>
+
         </div>
       </section>
+
     </main>
   </div>
-<script src="../supabase.js"></script>
-<script src="/js/tof-antrean.js" defer></script>
-  <script>
 
+  <!-- =========================================
+       SUPABASE: URUTAN PEMUATAN SANGAT PENTING
+       ========================================= -->
+
+  <!-- 1. Library Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- 2. Konfigurasi Supabase ToFarmer -->
+  <script src="../supabase.js"></script>
+
+  <!-- 3. Script antrean -->
+  <script src="/js/tof-antrean.js" defer></script>
+
+  <!-- 4. Script utama Kompas Keputusan -->
+  <script>
     (function () {
       "use strict";
+
       const CFG = window.ADMIN_CONFIG || {};
       const $ = (id) => document.getElementById(id);
 
@@ -241,12 +564,30 @@
         "Pilar 4: Finansial & Investasi",
         "Pilar 5: Refleksi Petapa"
       ];
+
       const FILTER_KALIJAGA = [
-        { key: "eling", label: "[Eling lan Waspada]", desc: "Realitas lapangan, kapasitas nyata, bebas FOMO/klaim kosong." },
-        { key: "angeli", label: "[Angeli Ora Keli]", desc: "Selaras dengan kearifan lokal & alur warga; menang tanpa ngasorake." },
-        { key: "sangkan", label: "[Sangkan Paraning]", desc: "Tahapan jelas dari kulit ke inti, terdokumentasi, siap direvisi." },
-        { key: "memayu", label: "[Memayu Hayuning]", desc: "Dampak nyata, menjaga martabat manusia & ekologi, tanpa beban/tekor." }
+        {
+          key: "eling",
+          label: "[Eling lan Waspada]",
+          desc: "Realitas lapangan, kapasitas nyata, bebas FOMO/klaim kosong."
+        },
+        {
+          key: "angeli",
+          label: "[Angeli Ora Keli]",
+          desc: "Selaras dengan kearifan lokal & alur warga; menang tanpa ngasorake."
+        },
+        {
+          key: "sangkan",
+          label: "[Sangkan Paraning]",
+          desc: "Tahapan jelas dari kulit ke inti, terdokumentasi, siap direvisi."
+        },
+        {
+          key: "memayu",
+          label: "[Memayu Hayuning]",
+          desc: "Dampak nyata, menjaga martabat manusia & ekologi, tanpa beban/tekor."
+        }
       ];
+
       const POTONGAN_KATA = [
         "Layak dieksekusi bertahap.",
         "Perlu uji petak kecil dulu.",
@@ -256,48 +597,136 @@
         "Tahan dulu: cek kas & kapasitas."
       ];
 
-      const state = { wallet: null, pin: "", checked: {}, riwayat: [] };
-      PILAR_RESMI.forEach((_, pi) => FILTER_KALIJAGA.forEach((f) => { state.checked[`p${pi + 1}-${f.key}`] = false; }));
+      const state = {
+        wallet: null,
+        pin: "",
+        checked: {},
+        riwayat: []
+      };
+
+      PILAR_RESMI.forEach((_, pi) =>
+        FILTER_KALIJAGA.forEach((f) => {
+          state.checked[`p${pi + 1}-${f.key}`] = false;
+        })
+      );
 
       function pesanError(res) {
         if (!res) return "Gagal: tidak diketahui";
+
         switch (res.error) {
-          case "admin_belum_diatur": return "Belum ada pengurus yang diatur (secret ADMIN_IDS kosong).";
-          case "bukan_admin": return "Alamat dompetmu belum terdaftar sebagai pengurus.";
-          case "bad_pin": return "PIN salah (sisa percobaan: " + (res.left == null ? "?" : res.left) + ")";
-          case "locked": return "Terlalu banyak salah PIN. Coba lagi " + (res.retry_min || 15) + " menit lagi.";
-          case "pin_publik": return "PIN pengurus belum aman: buat PIN dompet baru dulu di menu Frasa pada Dompet.";
-          case "network": return "Koneksi bermasalah, coba lagi.";
-          default: return "Gagal: " + (res.error || "tidak diketahui");
+          case "admin_belum_diatur":
+            return "Belum ada pengurus yang diatur (secret ADMIN_IDS kosong).";
+
+          case "bukan_admin":
+            return "Alamat dompetmu belum terdaftar sebagai pengurus.";
+
+          case "bad_pin":
+            return "PIN salah (sisa percobaan: " +
+              (res.left == null ? "?" : res.left) + ")";
+
+          case "locked":
+            return "Terlalu banyak salah PIN. Coba lagi " +
+              (res.retry_min || 15) + " menit lagi.";
+
+          case "pin_publik":
+            return "PIN pengurus belum aman: buat PIN dompet baru dulu di menu Frasa pada Dompet.";
+
+          case "network":
+            return "Koneksi bermasalah, coba lagi.";
+
+          default:
+            return "Gagal: " + (res.error || "tidak diketahui");
         }
       }
 
       async function adm(action, extra) {
         try {
-          const { data, error } = await supabaseClient.functions.invoke("tof-vault", {
-            body: Object.assign({ action, profile_id: state.wallet, pin: state.pin }, extra || {})
-          });
-          if (error) { console.log(error); return { ok: false, error: "network" }; }
-          return data || { ok: false, error: "empty" };
-        } catch (e) { console.log(e); return { ok: false, error: "network" }; }
+          if (
+            !window.supabaseClient ||
+            !window.supabaseClient.functions
+          ) {
+            console.error("supabaseClient belum tersedia.");
+            return {
+              ok: false,
+              error: "network"
+            };
+          }
+
+          const { data, error } =
+            await window.supabaseClient.functions.invoke("tof-vault", {
+              body: Object.assign(
+                {
+                  action,
+                  profile_id: state.wallet,
+                  pin: state.pin
+                },
+                extra || {}
+              )
+            });
+
+          if (error) {
+            console.error("Supabase Function Error:", error);
+            return {
+              ok: false,
+              error: "network"
+            };
+          }
+
+          return data || {
+            ok: false,
+            error: "empty"
+          };
+
+        } catch (e) {
+          console.error("Supabase Request Error:", e);
+
+          return {
+            ok: false,
+            error: "network"
+          };
+        }
       }
 
       function hitungSkor() {
         let total = 0;
         const perPilar = {};
+
         PILAR_RESMI.forEach((pilar, pi) => {
           let s = 0;
-          FILTER_KALIJAGA.forEach((f) => { if (state.checked[`p${pi + 1}-${f.key}`]) s += 1; });
+
+          FILTER_KALIJAGA.forEach((f) => {
+            if (state.checked[`p${pi + 1}-${f.key}`]) {
+              s += 1;
+            }
+          });
+
           perPilar[pilar] = s;
           total += s;
         });
+
         const pct = total / 20;
-        const rekomendasi = pct >= 0.75 ? "HIJAU (Eksekusi & Catat)" : pct >= 0.45 ? "KUNING (Uji Skala Kecil)" : "MERAH (Rombak / Tahan)";
-        return { total, perPilar, rekomendasi };
+
+        const rekomendasi =
+          pct >= 0.75
+            ? "HIJAU (Eksekusi & Catat)"
+            : pct >= 0.45
+              ? "KUNING (Uji Skala Kecil)"
+              : "MERAH (Rombak / Tahan)";
+
+        return {
+          total,
+          perPilar,
+          rekomendasi
+        };
       }
 
       function buildPayload() {
-        const { total, perPilar, rekomendasi } = hitungSkor();
+        const {
+          total,
+          perPilar,
+          rekomendasi
+        } = hitungSkor();
+
         return {
           pengurus_wallet: state.wallet,
           judul: $("judulKeputusan").value.trim(),
@@ -307,49 +736,99 @@
           skor_maks: 20,
           rekomendasi,
           catatan_evaluasi: $("catatanEvaluasi").value.trim(),
-          checklist_json: { per_pilar: perPilar, items: state.checked }
+
+          checklist_json: {
+            per_pilar: perPilar,
+            items: state.checked
+          }
         };
       }
 
       function renderStatsAndPayload() {
-        const { total, perPilar, rekomendasi } = hitungSkor();
+        const {
+          total,
+          perPilar,
+          rekomendasi
+        } = hitungSkor();
+
         $("skorTotal").textContent = `${total} / 20`;
-        $("statusKompas").textContent = rekomendasi.split(" ")[0];
+
+        $("statusKompas").textContent =
+          rekomendasi.split(" ")[0];
+
         PILAR_RESMI.forEach((pilar, pi) => {
           const badge = $(`badge-pilar-${pi + 1}`);
+
           if (!badge) return;
+
           const s = perPilar[pilar];
+
           badge.textContent = `${s}/4`;
-          badge.className = "badge " + (s === 4 ? "b-hijau" : s >= 2 ? "b-kuning" : "b-merah");
+
+          badge.className =
+            "badge " +
+            (
+              s === 4
+                ? "b-hijau"
+                : s >= 2
+                  ? "b-kuning"
+                  : "b-merah"
+            );
         });
-        $("jumlahRiwayat").textContent = String(state.riwayat.length);
-        $("pratinjauJson").value = JSON.stringify(buildPayload(), null, 2);
+
+        $("jumlahRiwayat").textContent =
+          String(state.riwayat.length);
+
+        $("pratinjauJson").value =
+          JSON.stringify(buildPayload(), null, 2);
       }
 
       function renderChecklist() {
         const host = $("daftarChecklist");
         host.innerHTML = "";
+
         PILAR_RESMI.forEach((pilar, pi) => {
           const box = document.createElement("div");
           box.className = "pilar-box";
+
           const head = document.createElement("div");
           head.className = "pilar-head";
-          head.innerHTML = `<div class="pilar-name">${pilar}</div><span class="badge b-merah" id="badge-pilar-${pi + 1}">0/4</span>`;
+
+          head.innerHTML = `
+            <div class="pilar-name">${pilar}</div>
+            <span class="badge b-merah" id="badge-pilar-${pi + 1}">
+              0/4
+            </span>
+          `;
+
           box.appendChild(head);
 
           FILTER_KALIJAGA.forEach((f) => {
             const id = `p${pi + 1}-${f.key}`;
+
             const row = document.createElement("label");
             row.className = "cek-item";
+
             const cb = document.createElement("input");
             cb.type = "checkbox";
             cb.checked = !!state.checked[id];
-            cb.addEventListener("change", () => { state.checked[id] = cb.checked; renderStatsAndPayload(); });
+
+            cb.addEventListener("change", () => {
+              state.checked[id] = cb.checked;
+              renderStatsAndPayload();
+            });
+
             const txt = document.createElement("div");
-            txt.innerHTML = `<strong>${f.label}</strong><div class="kecil">${f.desc}</div>`;
+
+            txt.innerHTML = `
+              <strong>${f.label}</strong>
+              <div class="kecil">${f.desc}</div>
+            `;
+
             row.append(cb, txt);
             box.appendChild(row);
           });
+
           host.appendChild(box);
         });
       }
@@ -357,44 +836,99 @@
       function renderPerakitKata() {
         const bar = $("bankKata");
         bar.innerHTML = "";
+
         POTONGAN_KATA.forEach((kata) => {
           const chip = document.createElement("button");
+
           chip.type = "button";
           chip.className = "chip-kata";
           chip.textContent = "+ " + kata;
+
           chip.addEventListener("click", () => {
             const ta = $("catatanEvaluasi");
-            ta.value = ta.value.trim() ? `${ta.value.trim()} ${kata}` : kata;
+
+            ta.value = ta.value.trim()
+              ? `${ta.value.trim()} ${kata}`
+              : kata;
+
             renderStatsAndPayload();
           });
+
           bar.appendChild(chip);
         });
       }
 
       function esc(s) {
-        return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+        return String(s).replace(
+          /[&<>"']/g,
+          (m) => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+          })[m]
+        );
       }
 
       function renderRiwayat() {
         const host = $("listRiwayat");
-        if (!state.riwayat.length) { host.textContent = "Belum ada evaluasi tersimpan."; return; }
+
+        if (!state.riwayat.length) {
+          host.textContent = "Belum ada evaluasi tersimpan.";
+          return;
+        }
+
         host.innerHTML = "";
+
         state.riwayat.forEach((r) => {
           const div = document.createElement("div");
           div.className = "riwayat-item";
-          const tgl = r.dibuat ? new Date(r.dibuat).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "-";
+
+          const tgl = r.dibuat
+            ? new Date(r.dibuat).toLocaleString("id-ID", {
+                dateStyle: "medium",
+                timeStyle: "short"
+              })
+            : "-";
+
           div.innerHTML = `
-            <div class="pilar-head"><strong>${esc(r.judul || "(Tanpa judul)")}</strong><span class="badge b-hijau">${Number(r.skor_total || 0)}/20</span></div>
-            <div class="kecil">${esc(r.pilar_utama || "")} · ${tgl} · <span class="mono">${esc(r.pengurus_wallet || "")}</span></div>
-            ${r.catatan_evaluasi ? `<div style="margin-top:6px;">${esc(r.catatan_evaluasi)}</div>` : ""}
+            <div class="pilar-head">
+              <strong>${esc(r.judul || "(Tanpa judul)")}</strong>
+              <span class="badge b-hijau">
+                ${Number(r.skor_total || 0)}/20
+              </span>
+            </div>
+
+            <div class="kecil">
+              ${esc(r.pilar_utama || "")}
+              · ${tgl}
+              ·
+              <span class="mono">
+                ${esc(r.pengurus_wallet || "")}
+              </span>
+            </div>
+
+            ${
+              r.catatan_evaluasi
+                ? `<div style="margin-top:6px;">${esc(r.catatan_evaluasi)}</div>`
+                : ""
+            }
           `;
+
           host.appendChild(div);
         });
       }
 
       async function muatRiwayat() {
-        const res = await adm("admin_kompas_daftar", { limit: 30 });
-        if (res && res.ok && Array.isArray(res.daftar)) state.riwayat = res.daftar;
+        const res = await adm("admin_kompas_daftar", {
+          limit: 30
+        });
+
+        if (res && res.ok && Array.isArray(res.daftar)) {
+          state.riwayat = res.daftar;
+        }
+
         renderRiwayat();
         renderStatsAndPayload();
       }
@@ -402,87 +936,214 @@
       async function simpanKeSupabase() {
         const payload = buildPayload();
         const msg = $("pesanSimpan");
-        if (!payload.judul) { msg.className = "galat"; msg.textContent = "Isi judul keputusan dulu."; return; }
+
+        if (!payload.judul) {
+          msg.className = "galat";
+          msg.textContent = "Isi judul keputusan dulu.";
+          return;
+        }
+
         const btn = $("btnSimpanSupabase");
+
         btn.disabled = true;
         msg.className = "kecil";
         msg.textContent = "Menyimpan ke Supabase…";
-        const res = await adm("admin_kompas_simpan", { evaluasi: payload });
+
+        const res = await adm("admin_kompas_simpan", {
+          evaluasi: payload
+        });
+
         btn.disabled = false;
-        if (!res.ok) { msg.className = "galat"; msg.textContent = pesanError(res); return; }
+
+        if (!res.ok) {
+          msg.className = "galat";
+          msg.textContent = pesanError(res);
+          return;
+        }
+
         msg.className = "sukses";
         msg.textContent = "Evaluasi tersimpan ✓";
-        muatRiwayat();
+
+        await muatRiwayat();
       }
 
       async function buka() {
         const pin = $("pinPengurus").value.trim();
+
         $("galatGerbang").textContent = "";
-        if (!/^\d{6}$/.test(pin)) { $("galatGerbang").textContent = "PIN harus 6 digit angka."; return; }
+
+        if (!/^\d{6}$/.test(pin)) {
+          $("galatGerbang").textContent =
+            "PIN harus 6 digit angka.";
+          return;
+        }
+
         $("btnBuka").disabled = true;
         state.pin = pin;
+
         const res = await adm("admin_pengaturan_ambil");
+
         $("btnBuka").disabled = false;
         $("pinPengurus").value = "";
-        if (!res.ok) { state.pin = ""; $("galatGerbang").textContent = pesanError(res); return; }
+
+        if (!res.ok) {
+          state.pin = "";
+          $("galatGerbang").textContent = pesanError(res);
+          return;
+        }
+
         $("gerbang").hidden = true;
         $("isi").hidden = false;
+
         renderChecklist();
         renderPerakitKata();
         renderStatsAndPayload();
-        muatRiwayat();
+
+        await muatRiwayat();
       }
 
       function mulai() {
         const wallet = localStorage.getItem("tof_wallet");
+
         if (!wallet) {
-          const balik = window.location.pathname + window.location.search;
-          try { localStorage.setItem("redirect_to", balik); } catch (e) {}
-          if (!CFG.tanpaRedirect) window.location.href = "login.html?next=" + encodeURIComponent(balik);
-          $("statusDompet").textContent = "Dompet: belum masuk";
-          $("galatGerbang").textContent = "Masuk dulu lewat halaman login.";
+          const balik =
+            window.location.pathname +
+            window.location.search;
+
+          try {
+            localStorage.setItem("redirect_to", balik);
+          } catch (e) {}
+
+          if (!CFG.tanpaRedirect) {
+            window.location.href =
+              "login.html?next=" +
+              encodeURIComponent(balik);
+          }
+
+          $("statusDompet").textContent =
+            "Dompet: belum masuk";
+
+          $("galatGerbang").textContent =
+            "Masuk dulu lewat halaman login.";
+
           $("btnBuka").disabled = true;
           return;
         }
+
         state.wallet = wallet;
-        $("statusDompet").textContent = "Dompet: " + wallet.slice(0, 6) + "…" + wallet.slice(-4);
+
+        $("statusDompet").textContent =
+          "Dompet: " +
+          wallet.slice(0, 6) +
+          "…" +
+          wallet.slice(-4);
+
         $("btnBuka").onclick = buka;
-        $("pinPengurus").onkeydown = (e) => { if (e.key === "Enter") buka(); };
-        window.addEventListener("pagehide", () => { state.pin = ""; });
+
+        $("pinPengurus").onkeydown = (e) => {
+          if (e.key === "Enter") buka();
+        };
+
+        window.addEventListener("pagehide", () => {
+          state.pin = "";
+        });
 
         document.querySelectorAll(".tab").forEach((t) => {
           t.onclick = () => {
             const tab = t.dataset.tab;
-            document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("aktif", x.dataset.tab === tab));
-            $("tab-evaluasi").hidden = tab !== "evaluasi";
-            $("tab-riwayat").hidden = tab !== "riwayat";
-            if (tab === "riwayat") muatRiwayat();
+
+            document.querySelectorAll(".tab").forEach((x) => {
+              x.classList.toggle(
+                "aktif",
+                x.dataset.tab === tab
+              );
+            });
+
+            $("tab-evaluasi").hidden =
+              tab !== "evaluasi";
+
+            $("tab-riwayat").hidden =
+              tab !== "riwayat";
+
+            if (tab === "riwayat") {
+              muatRiwayat();
+            }
           };
         });
 
-        ["judulKeputusan", "pilarUtama", "konteksKeputusan", "catatanEvaluasi"].forEach((id) => {
-          $(id).addEventListener("input", renderStatsAndPayload);
-          $(id).addEventListener("change", renderStatsAndPayload);
+        [
+          "judulKeputusan",
+          "pilarUtama",
+          "konteksKeputusan",
+          "catatanEvaluasi"
+        ].forEach((id) => {
+          $(id).addEventListener(
+            "input",
+            renderStatsAndPayload
+          );
+
+          $(id).addEventListener(
+            "change",
+            renderStatsAndPayload
+          );
         });
-        $("btnSimpanSupabase").onclick = simpanKeSupabase;
-        $("btnMuatUlangRiwayat").onclick = muatRiwayat;
+
+        $("btnSimpanSupabase").onclick =
+          simpanKeSupabase;
+
+        $("btnMuatUlangRiwayat").onclick =
+          muatRiwayat;
+
         $("btnSalinRingkasan").onclick = async () => {
           const p = buildPayload();
-          const teks = `🧭 *Kompas Keputusan ToFarmer*\n• ${p.judul || "-"}\n• ${p.pilar_utama}\n• Skor: ${p.skor_total}/20 (${p.rekomendasi})\n• ${p.catatan_evaluasi || "-"}`;
-          try { await navigator.clipboard.writeText(teks); $("pesanSimpan").className = "sukses"; $("pesanSimpan").textContent = "Ringkasan tersalin ✓"; }
-          catch (e) { $("pesanSimpan").className = "galat"; $("pesanSimpan").textContent = "Gagal menyalin."; }
+
+          const teks =
+            `🧭 *Kompas Keputusan ToFarmer*\n` +
+            `• ${p.judul || "-"}\n` +
+            `• ${p.pilar_utama}\n` +
+            `• Skor: ${p.skor_total}/20 (${p.rekomendasi})\n` +
+            `• ${p.catatan_evaluasi || "-"}`;
+
+          try {
+            await navigator.clipboard.writeText(teks);
+
+            $("pesanSimpan").className = "sukses";
+            $("pesanSimpan").textContent =
+              "Ringkasan tersalin ✓";
+
+          } catch (e) {
+            $("pesanSimpan").className = "galat";
+            $("pesanSimpan").textContent =
+              "Gagal menyalin.";
+          }
         };
+
         $("btnResetForm").onclick = () => {
-          $("judulKeputusan").value = ""; $("konteksKeputusan").value = ""; $("catatanEvaluasi").value = "";
-          Object.keys(state.checked).forEach((k) => { state.checked[k] = false; });
-          renderChecklist(); renderStatsAndPayload(); $("pesanSimpan").textContent = "";
+          $("judulKeputusan").value = "";
+          $("konteksKeputusan").value = "";
+          $("catatanEvaluasi").value = "";
+
+          Object.keys(state.checked).forEach((k) => {
+            state.checked[k] = false;
+          });
+
+          renderChecklist();
+          renderStatsAndPayload();
+
+          $("pesanSimpan").textContent = "";
         };
       }
 
-      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mulai);
-      else mulai();
-    })();
+      if (document.readyState === "loading") {
+        document.addEventListener(
+          "DOMContentLoaded",
+          mulai
+        );
+      } else {
+        mulai();
+      }
 
+    })();
   </script>
 </body>
 </html>
