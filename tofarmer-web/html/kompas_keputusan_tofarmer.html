@@ -1,1182 +1,485 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kompas Keputusan ToFarmer — Admin Evaluation Suite</title>
-  <!-- Tailwind CSS CDN untuk tata letak responsif cepat -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>Kompas Keputusan ToFarmer — Admin</title>
   <style>
     :root {
       --bg-deep: #070e0a;
       --bg-card: #0d1e14;
-      --bg-card-hover: #11271a;
-      --border-moss: #1e3a28;
-      --accent-green: #4ade80;
-      --accent-gold: #eab308;
-      --accent-gold-light: #fde047;
-      --text-main: #ecfdf5;
-      --text-muted: #94a3b8;
+      --bg-card-2: #12291c;
+      --border: rgba(74, 222, 128, 0.24);
+      --border-gold: rgba(234, 179, 8, 0.38);
+      --text: #eff8f2;
+      --muted: #9cb8a7;
+      --green: #4ade80;
+      --gold: #eab308;
+      --gold-bright: #fde047;
+      --red: #f87171;
+      --radius: 14px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg-deep);
-      color: var(--text-main);
       margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(22, 101, 52, 0.34), transparent 45%),
+        radial-gradient(circle at 88% 10%, rgba(234, 179, 8, 0.14), transparent 42%),
+        var(--bg-deep);
+      color: var(--text);
       min-height: 100vh;
-      background-image:
-        radial-gradient(circle at 12% 10%, rgba(34, 197, 94, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 88% 85%, rgba(234, 179, 8, 0.07) 0%, transparent 42%);
+      line-height: 1.5;
     }
 
-    /* Kustomisasi Scrollbar bernuansa Menoreh */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
+    .wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 64px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 16px 18px;
+      background: linear-gradient(135deg, rgba(13, 30, 20, 0.96), rgba(7, 14, 10, 0.96));
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
     }
-    ::-webkit-scrollbar-track {
-      background: #070e0a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #1e3a28;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #2f5b3f;
+    .brand-title { margin: 0; font-size: 1.2rem; color: var(--gold-bright); }
+    .brand-sub { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .pill {
+      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem;
+      border: 1px solid var(--border); background: rgba(74, 222, 128, 0.08);
+      color: var(--green); font-family: ui-monospace, Menlo, monospace;
     }
 
-    .card-menoreh {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-moss);
-      border-radius: 1rem;
-      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .card-title { margin: 0 0 8px; font-size: 1rem; color: var(--gold-bright); }
+    .kecil { font-size: 0.84rem; color: var(--muted); }
+    .mono { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+
+    .lbl { display: block; font-size: 0.84rem; font-weight: 600; margin: 10px 0 4px; }
+    .inp, textarea, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(74, 222, 128, 0.28); background: var(--bg-deep);
+      color: var(--text); font-size: 0.92rem;
+    }
+    .inp:focus, textarea:focus, select:focus {
+      outline: none; border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.18);
     }
 
-    .input-menoreh {
-      background-color: #09150e;
-      border: 1px solid #1e3a28;
-      color: #ecfdf5;
-      border-radius: 0.75rem;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 10px; border: 1px solid transparent;
+      font-weight: 700; font-size: 0.9rem; cursor: pointer;
     }
-    .input-menoreh:focus {
-      outline: none;
-      border-color: #4ade80;
-      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.15);
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-grad {
+      background: linear-gradient(135deg, #15803d 0%, #4ade80 52%, #eab308 100%);
+      color: #07120b;
+      box-shadow: 0 4px 18px rgba(74, 222, 128, 0.22);
+    }
+    .btn-hijau { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.4); color: var(--green); }
+    .btn-abu { background: rgba(156, 184, 167, 0.12); border-color: rgba(156, 184, 167, 0.3); color: var(--text); }
+
+    .aksi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .galat { color: var(--red); font-size: 0.86rem; margin-top: 8px; min-height: 1.2em; }
+    .sukses { color: var(--green); font-size: 0.86rem; margin-top: 8px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-val { font-size: 1.35rem; font-weight: 800; color: var(--gold-bright); }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--muted); font-weight: 600; font-size: 0.86rem; cursor: pointer;
+    }
+    .tab.aktif {
+      background: linear-gradient(135deg, rgba(74, 222, 128, 0.22), rgba(234, 179, 8, 0.22));
+      border-color: var(--gold); color: var(--gold-bright);
     }
 
-    .btn-primary-grad {
-      background: linear-gradient(135deg, #22c55e, #eab308);
-      color: #05110a;
-      font-weight: 700;
-      border-radius: 0.75rem;
-      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.2s ease;
-      box-shadow: 0 6px 20px -6px rgba(234, 179, 8, 0.45);
+    .pilar-box {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 12px; background: var(--bg-card-2);
     }
-    .btn-primary-grad:hover {
-      filter: brightness(1.06);
-      transform: translateY(-1px);
-      box-shadow: 0 10px 24px -6px rgba(74, 222, 128, 0.4);
-    }
-    .btn-primary-grad:active {
-      transform: translateY(0);
-    }
+    .pilar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .pilar-name { font-weight: 700; color: var(--gold-bright); font-size: 0.96rem; }
 
-    .btn-ghost-moss {
-      background-color: #102418;
-      border: 1px solid #1e3a28;
-      color: #d1fae5;
-      border-radius: 0.75rem;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .btn-ghost-moss:hover {
-      background-color: #163322;
-      border-color: #4ade80;
-    }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
+    .b-hijau { background: rgba(74, 222, 128, 0.18); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.4); }
+    .b-kuning { background: rgba(234, 179, 8, 0.18); color: var(--gold-bright); border: 1px solid rgba(234, 179, 8, 0.45); }
+    .b-merah { background: rgba(248, 113, 113, 0.18); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.4); }
 
-    .tab-active {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(234, 179, 8, 0.18));
-      border-color: #eab308 !important;
-      color: #fde047 !important;
+    .cek-item {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 8px 0; border-top: 1px solid rgba(74, 222, 128, 0.12); cursor: pointer;
     }
+    .cek-item:first-of-type { border-top: none; }
+    .cek-item input[type="checkbox"] { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--gold); flex-shrink: 0; }
 
-    .chip-word {
-      background-color: #0f2418;
-      border: 1px solid #244731;
-      color: #bbf7d0;
-      transition: all 0.15s ease;
+    .perakit-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip-kata {
+      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-gold);
+      background: rgba(234, 179, 8, 0.1); color: var(--gold-bright); font-size: 0.8rem; cursor: pointer;
     }
-    .chip-word:hover {
-      background-color: #1a3b27;
-      border-color: #eab308;
-      color: #fde047;
-    }
-
-    /* Toast Notifikasi (Pengganti alert) */
-    #toast-container {
-      position: fixed;
-      bottom: 1.25rem;
-      right: 1.25rem;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      max-width: 90vw;
-    }
-    .toast {
-      padding: 0.75rem 1.1rem;
-      border-radius: 0.75rem;
-      font-size: 0.875rem;
-      font-weight: 500;
-      border: 1px solid #1e3a28;
-      background-color: #0d1e14;
-      color: #ecfdf5;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
-      animation: slideIn 0.2s ease-out;
-    }
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    .riwayat-item {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px; background: var(--bg-card-2);
     }
   </style>
 </head>
-<body class="antialiased">
-  <!-- Kontainer Toast -->
-  <div id="toast-container"></div>
-
-  <!-- Header Utama -->
-  <header class="sticky top-0 z-40 border-b border-[#1e3a28] bg-[#070e0a]/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <!-- Ikon SVG Kompas Agritech -->
-        <div class="w-10 h-10 rounded-xl flex items-center justify-center border border-[#eab308]/50 bg-[#0d1e14]">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="url(#gradGoldGreen)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <defs>
-              <linearGradient id="gradGoldGreen" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#4ade80" />
-                <stop offset="100%" stop-color="#eab308" />
-              </linearGradient>
-            </defs>
-            <circle cx="12" cy="12" r="10"></circle>
-            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-[#4ade80] to-[#fde047]">
-            Kompas Keputusan ToFarmer
-          </h1>
-          <p class="text-[11px] sm:text-xs text-emerald-200/70">
-            4 Pilar Kalijaga × 5 Pilar Resmi • Admin Evaluation Suite
-          </p>
-        </div>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-title">Kompas Keputusan ToFarmer</h1>
+        <p class="brand-sub">4 Pilar Kalijaga × 5 Pilar Resmi · Edge Function <code>tof-vault</code></p>
       </div>
+      <div class="pill" id="statusDompet">Dompet: memuat…</div>
+    </header>
 
-      <!-- Tombol Utilitas Header -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="conn-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#102418] border border-[#1e3a28] text-amber-300">
-          <span class="w-2 h-2 rounded-full bg-amber-400"></span> Mode Lokal
-        </span>
-        <button id="btn-toggle-settings" class="btn-ghost-moss px-3 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-          ⚙️ Pengaturan Supabase
-        </button>
-        <button id="btn-open-sql" class="btn-ghost-moss px-3 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-          📄 Panduan SQL
-        </button>
+    <section class="card" id="gerbang">
+      <h2 class="card-title">Masuk Pengurus (PIN 6 Digit)</h2>
+      <p class="kecil">
+        Menggunakan dompet aktif di <code>localStorage.getItem("tof_wallet")</code> dan memverifikasi PIN 2 pengurus di server lewat <code>tof-vault</code>.
+      </p>
+      <label class="lbl" for="pinPengurus">PIN Pengurus</label>
+      <input class="inp" id="pinPengurus" type="password" inputmode="numeric" maxlength="6" placeholder="6 digit PIN" autocomplete="off" />
+      <div class="aksi">
+        <button class="btn btn-grad" id="btnBuka" type="button">Buka Kompas</button>
       </div>
-    </div>
-
-    <!-- Panel Pengaturan Supabase (Collapsible) -->
-    <div id="supabase-settings-panel" class="hidden border-t border-[#1e3a28] bg-[#0a160f]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-emerald-200/80 mb-1">SUPABASE_URL</label>
-            <input id="cfg-url" type="url" placeholder="https://xyzcompany.supabase.co" class="input-menoreh w-full px-3 py-2 text-xs" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-emerald-200/80 mb-1">SUPABASE_ANON_KEY</label>
-            <input id="cfg-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="input-menoreh w-full px-3 py-2 text-xs" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-emerald-200/80 mb-1">Nama Tabel</label>
-            <input id="cfg-table" type="text" value="kompas_evaluasi" placeholder="kompas_evaluasi" class="input-menoreh w-full px-3 py-2 text-xs" />
-          </div>
-        </div>
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[11px] text-slate-400">
-            Kredensial disimpan lokal di <code class="text-emerald-300">localStorage</code> browser ini. Tanpa konfigurasi, aplikasi tetap berjalan penuh secara offline.
-          </p>
-          <div class="flex items-center gap-2">
-            <button id="btn-test-conn" class="btn-ghost-moss px-3 py-1.5 text-xs font-semibold cursor-pointer">Uji Koneksi</button>
-            <button id="btn-save-cfg" class="btn-primary-grad px-4 py-1.5 text-xs cursor-pointer">Simpan Konfigurasi</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Konten Utama -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
-
-    <!-- Panel Skor Otomatis (Sticky Ringkas) -->
-    <section id="score-banner" class="card-menoreh p-4 sticky top-[69px] z-30 backdrop-blur-md bg-[#0d1e14]/95">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-4">
-          <!-- Skor Pilar Utama -->
-          <div class="flex items-center gap-3 pr-4 border-r border-[#1e3a28]">
-            <div>
-              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Pilar Utama</p>
-              <p id="score-primary-text" class="text-2xl font-extrabold text-[#fde047]">0 / 4</p>
-            </div>
-            <div class="w-12 h-12 rounded-xl border border-[#1e3a28] bg-[#070e0a] flex items-center justify-center font-bold text-sm" id="score-primary-pct">
-              0%
-            </div>
-          </div>
-
-          <!-- Skor Total 20 Butir -->
-          <div>
-            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Skor Total Ekosistem</p>
-            <div class="flex items-baseline gap-2">
-              <p id="score-total-text" class="text-2xl font-extrabold text-[#4ade80]">0 / 20</p>
-              <span id="score-total-pct" class="text-xs font-semibold text-emerald-200/70">(0%)</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Status Keputusan Otomatis -->
-        <div id="status-badge-box" class="px-4 py-2.5 rounded-xl border border-red-500/40 bg-red-950/40 text-red-200 flex items-center gap-3">
-          <span id="status-dot" class="w-3 h-3 rounded-full bg-red-400 shrink-0"></span>
-          <div>
-            <p id="status-label" class="text-xs sm:text-sm font-bold leading-tight">Tahan atau Rombak Ulang</p>
-            <p id="status-sub" class="text-[11px] opacity-80">Skor pilar utama &lt; 2/4 atau total &lt; 50%</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Progress Bar Total -->
-      <div class="mt-3 w-full h-2 rounded-full bg-[#070e0a] overflow-hidden border border-[#1e3a28]">
-        <div id="progress-bar-total" class="h-full transition-all duration-300" style="width: 0%; background: linear-gradient(90deg, #22c55e, #eab308);"></div>
-      </div>
+      <div class="galat" id="galatGerbang"></div>
     </section>
 
-    <!-- Grid 2 Kolom: Kiri (Input + Checklist), Kanan (Perakit Kata + Simpan) -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+    <main id="isi" hidden>
+      <div class="stats">
+        <div class="stat"><div class="stat-val" id="skorTotal">0 / 20</div><div class="stat-lbl">Skor Checklist</div></div>
+        <div class="stat"><div class="stat-val" id="statusKompas">-</div><div class="stat-lbl">Rekomendasi</div></div>
+        <div class="stat"><div class="stat-val" id="jumlahRiwayat">0</div><div class="stat-lbl">Evaluasi Tersimpan</div></div>
+      </div>
 
-      <!-- KOLOM KIRI (7 kolom) -->
-      <div class="xl:col-span-7 space-y-5">
+      <nav class="tabs">
+        <button class="tab aktif" data-tab="evaluasi" type="button">Evaluasi &amp; Ceklist</button>
+        <button class="tab" data-tab="riwayat" type="button">Riwayat Supabase</button>
+      </nav>
 
-        <!-- 1. Form Input Langkah / Keputusan -->
-        <section class="card-menoreh p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm sm:text-base font-bold text-[#fde047] flex items-center gap-2">
-              <span>1.</span> Input Langkah / Keputusan
-            </h2>
-            <button id="btn-reset-form" class="text-xs text-slate-400 hover:text-emerald-300 cursor-pointer underline-offset-4 hover:underline">
-              Reset Form
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div class="sm:col-span-2">
-              <label for="inp-judul" class="block text-xs font-semibold text-emerald-200/80 mb-1">Judul Langkah / Keputusan *</label>
-              <input id="inp-judul" type="text" placeholder="Contoh: Uji coba kompos kohe fermentasi di petak timur" class="input-menoreh w-full px-3.5 py-2.5 text-sm" />
-            </div>
-
+      <section id="tab-evaluasi">
+        <div class="card">
+          <h2 class="card-title">1. Langkah / Keputusan</h2>
+          <div class="grid-2">
             <div>
-              <label for="inp-pilar" class="block text-xs font-semibold text-emerald-200/80 mb-1">Pilar Utama *</label>
-              <select id="inp-pilar" class="input-menoreh w-full px-3.5 py-2.5 text-sm cursor-pointer">
-                <option value="Pilar 1">Pilar 1: Komunitas &amp; Narasi Kreatif</option>
-                <option value="Pilar 2">Pilar 2: Inovasi &amp; Rekayasa Teknologi</option>
-                <option value="Pilar 3">Pilar 3: Ladang Belajar</option>
-                <option value="Pilar 4">Pilar 4: Finansial &amp; Investasi</option>
-                <option value="Pilar 5">Pilar 5: Refleksi Petapa</option>
+              <label class="lbl" for="judulKeputusan">Judul Keputusan</label>
+              <input class="inp" id="judulKeputusan" placeholder="mis. Uji coba kompos parit di petak B" />
+            </div>
+            <div>
+              <label class="lbl" for="pilarUtama">Pilar Utama</label>
+              <select class="inp" id="pilarUtama">
+                <option value="Pilar 1: Komunitas & Narasi Kreatif">Pilar 1: Komunitas &amp; Narasi Kreatif</option>
+                <option value="Pilar 2: Inovasi & Rekayasa Teknologi">Pilar 2: Inovasi &amp; Rekayasa Teknologi</option>
+                <option value="Pilar 3: Ladang Belajar">Pilar 3: Ladang Belajar</option>
+                <option value="Pilar 4: Finansial & Investasi">Pilar 4: Finansial &amp; Investasi</option>
+                <option value="Pilar 5: Refleksi Petapa">Pilar 5: Refleksi Petapa</option>
               </select>
             </div>
-
-            <div>
-              <label for="inp-admin" class="block text-xs font-semibold text-emerald-200/80 mb-1">Nama Admin / Pengambil Keputusan *</label>
-              <input id="inp-admin" type="text" placeholder="Nama admin / koordinator" class="input-menoreh w-full px-3.5 py-2.5 text-sm" />
-            </div>
-
-            <div class="sm:col-span-2">
-              <label for="inp-konteks" class="block text-xs font-semibold text-emerald-200/80 mb-1">Catatan Konteks / Situasi Awal</label>
-              <textarea id="inp-konteks" rows="2" placeholder="Ceritakan singkat latar belakang, kondisi lapangan, atau alasan keputusan ini diambil..." class="input-menoreh w-full px-3.5 py-2.5 text-sm resize-y"></textarea>
-            </div>
           </div>
-        </section>
-
-        <!-- 2. Checklist Interaktif (20 Butir) -->
-        <section class="card-menoreh p-4 sm:p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-sm sm:text-base font-bold text-[#fde047] flex items-center gap-2">
-              <span>2.</span> Checklist Interaktif (4 Pilar Kalijaga × 5 Pilar Resmi)
-            </h2>
-            <span class="text-[11px] text-emerald-300/80">Klik tab pilar untuk mengisi semua 20 butir</span>
-          </div>
-
-          <!-- Navigasi Tab 5 Pilar -->
-          <div id="pillar-tabs" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4">
-            <!-- Di-render lewat JS -->
-          </div>
-
-          <!-- Daftar 4 Butir untuk Pilar Aktif -->
-          <div id="checklist-container" class="space-y-3">
-            <!-- Di-render lewat JS -->
-          </div>
-        </section>
-      </div>
-
-      <!-- KOLOM KANAN (5 kolom) -->
-      <div class="xl:col-span-5 space-y-5">
-
-        <!-- 3. Perakit Kata (Word Builder) -->
-        <section class="card-menoreh p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 class="text-sm sm:text-base font-bold text-[#fde047] flex items-center gap-2">
-              <span>3.</span> Perakit Kata Evaluasi
-            </h2>
-            <button id="btn-rebuild-text" class="btn-ghost-moss px-2.5 py-1 text-[11px] font-semibold cursor-pointer">
-              🔄 Rakit Ulang Otomatis
-            </button>
-          </div>
-
-          <p class="text-[11px] text-slate-400 mb-2">
-            Klik potongan kata bantu di bawah untuk menyisipkan kalimat tambahan ke hasil evaluasi:
-          </p>
-
-          <!-- Chip Kata Bantu -->
-          <div id="word-chips" class="flex flex-wrap gap-1.5 mb-3">
-            <!-- Di-render lewat JS -->
-          </div>
-
-          <!-- Output Textarea Evaluasi -->
-          <label for="out-evaluasi" class="block text-xs font-semibold text-emerald-200/80 mb-1">Output Teks Evaluasi (Siap Disimpan &amp; Disalin)</label>
-          <textarea id="out-evaluasi" rows="11" class="input-menoreh w-full px-3.5 py-3 text-xs sm:text-sm leading-relaxed font-mono resize-y" placeholder="Hasil rakitan evaluasi akan muncul otomatis di sini..."></textarea>
-
-          <!-- Tombol Aksi Utama -->
-          <div class="mt-4 flex flex-col sm:flex-row gap-2.5">
-            <button id="btn-save-supabase" class="btn-primary-grad flex-1 py-3 px-4 text-sm flex items-center justify-center gap-2 cursor-pointer">
-              💾 Simpan ke Supabase
-            </button>
-            <button id="btn-copy-eval" class="btn-ghost-moss py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer">
-              📋 Salin Teks
-            </button>
-          </div>
-          <p class="mt-2 text-[11px] text-slate-400 text-center">
-            Jika offline atau Supabase belum dikonfigurasi, data otomatis masuk ke antrean <span class="text-amber-300">localStorage</span>.
-          </p>
-        </section>
-      </div>
-    </div>
-
-    <!-- 4. Riwayat Evaluasi -->
-    <section class="card-menoreh p-4 sm:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-sm sm:text-base font-bold text-[#fde047]">4. Riwayat Evaluasi Admin</h2>
-          <p class="text-[11px] text-slate-400">Menampilkan catatan evaluasi dari Supabase (jika terhubung) atau cadangan lokal.</p>
+          <label class="lbl" for="konteksKeputusan">Konteks</label>
+          <textarea class="inp" id="konteksKeputusan" rows="2" placeholder="Kondisi lapangan, kas, atau batasan saat ini…"></textarea>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="filter-history-pilar" class="input-menoreh px-3 py-1.5 text-xs cursor-pointer">
-            <option value="ALL">Semua Pilar</option>
-            <option value="Pilar 1">Pilar 1: Komunitas &amp; Narasi</option>
-            <option value="Pilar 2">Pilar 2: Inovasi &amp; Teknologi</option>
-            <option value="Pilar 3">Pilar 3: Ladang Belajar</option>
-            <option value="Pilar 4">Pilar 4: Finansial &amp; Investasi</option>
-            <option value="Pilar 5">Pilar 5: Refleksi Petapa</option>
-          </select>
-          <button id="btn-refresh-history" class="btn-ghost-moss px-3 py-1.5 text-xs font-semibold cursor-pointer">↻ Muat Ulang</button>
-          <button id="btn-export-csv" class="btn-ghost-moss px-3 py-1.5 text-xs font-semibold cursor-pointer">⬇ Export CSV</button>
-          <button id="btn-export-json" class="btn-ghost-moss px-3 py-1.5 text-xs font-semibold cursor-pointer">⬇ Export JSON</button>
+        <div class="card">
+          <h2 class="card-title">2. Ceklist 5 Pilar Resmi × 4 Filter Kalijaga</h2>
+          <div id="daftarChecklist"></div>
         </div>
-      </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead>
-            <tr class="border-b border-[#1e3a28] text-emerald-200/70 text-[11px] uppercase tracking-wider">
-              <th class="py-2.5 px-3">Waktu</th>
-              <th class="py-2.5 px-3">Judul Langkah / Keputusan</th>
-              <th class="py-2.5 px-3">Pilar Utama</th>
-              <th class="py-2.5 px-3">Skor</th>
-              <th class="py-2.5 px-3">Status</th>
-              <th class="py-2.5 px-3">Penyimpanan</th>
-              <th class="py-2.5 px-3 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="history-tbody" class="divide-y divide-[#1e3a28]/60">
-            <!-- Di-render lewat JS -->
-          </tbody>
-        </table>
-      </div>
-      <p id="history-empty" class="text-center text-xs text-slate-400 py-8 hidden">
-        Belum ada riwayat evaluasi tersimpan. Mulailah mengisi form dan checklist di atas.
-      </p>
-    </section>
-  </main>
+        <div class="card">
+          <h2 class="card-title">3. Perakit Kata Evaluasi</h2>
+          <div class="perakit-bar" id="bankKata"></div>
+          <textarea class="inp" id="catatanEvaluasi" rows="4" placeholder="Rakit ringkasan evaluasi di sini…"></textarea>
 
-  <!-- Modal Panduan SQL Tabel Supabase -->
-  <div id="modal-sql" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card-menoreh max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-bold text-[#fde047]">Panduan SQL Tabel Supabase</h3>
-        <button id="btn-close-sql" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
-      </div>
-      <p class="text-xs text-slate-300 mb-3">
-        Salin dan jalankan skrip SQL di bawah pada <strong>SQL Editor</strong> di dashboard Supabase Anda:
-      </p>
-      <pre id="sql-code-block" class="bg-[#070e0a] border border-[#1e3a28] rounded-xl p-4 text-[11px] sm:text-xs text-emerald-300 overflow-x-auto leading-relaxed">CREATE TABLE IF NOT EXISTS kompas_evaluasi (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  created_at TIMESTAMPTZ DEFAULT now(),
-  judul TEXT NOT NULL,
-  pilar_utama TEXT NOT NULL,
-  nama_admin TEXT NOT NULL,
-  konteks TEXT DEFAULT '',
-  skor_pilar_utama INT NOT NULL DEFAULT 0,
-  skor_total INT NOT NULL DEFAULT 0,
-  status_keputusan TEXT NOT NULL,
-  detail_checklist JSONB NOT NULL DEFAULT '[]'::jsonb,
-  teks_evaluasi TEXT NOT NULL
-);
+          <label class="lbl" for="pratinjauJson">Payload Data Evaluasi</label>
+          <textarea class="inp mono" id="pratinjauJson" rows="6" readonly></textarea>
 
--- Aktifkan RLS & izinkan akses via anon key untuk admin internal (opsional sesuaikan kebijakan keamanan Anda)
-ALTER TABLE kompas_evaluasi ENABLE ROW LEVEL SECURITY;
+          <div class="aksi">
+            <button class="btn btn-grad" id="btnSimpanSupabase" type="button">Simpan ke Supabase</button>
+            <button class="btn btn-hijau" id="btnSalinRingkasan" type="button">Salin Ringkasan</button>
+            <button class="btn btn-abu" id="btnResetForm" type="button">Reset</button>
+          </div>
+          <div id="pesanSimpan"></div>
+        </div>
+      </section>
 
-CREATE POLICY "Allow anon select kompas_evaluasi"
-  ON kompas_evaluasi FOR SELECT USING (true);
-
-CREATE POLICY "Allow anon insert kompas_evaluasi"
-  ON kompas_evaluasi FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Allow anon delete kompas_evaluasi"
-  ON kompas_evaluasi FOR DELETE USING (true);</pre>
-      <div class="mt-4 flex justify-end gap-2">
-        <button id="btn-copy-sql" class="btn-primary-grad px-4 py-2 text-xs cursor-pointer">📋 Salin SQL</button>
-        <button id="btn-close-sql-2" class="btn-ghost-moss px-4 py-2 text-xs font-semibold cursor-pointer">Tutup</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Detail Riwayat -->
-  <div id="modal-detail" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card-menoreh max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h3 id="detail-title" class="text-base font-bold text-[#fde047]">Detail Evaluasi</h3>
-        <button id="btn-close-detail" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
-      </div>
-      <div id="detail-meta" class="text-xs text-emerald-200/80 mb-3 space-y-1"></div>
-      <pre id="detail-body" class="bg-[#070e0a] border border-[#1e3a28] rounded-xl p-4 text-xs text-emerald-50 whitespace-pre-wrap leading-relaxed font-mono"></pre>
-      <div class="mt-4 flex justify-end gap-2">
-        <button id="btn-copy-detail" class="btn-primary-grad px-4 py-2 text-xs cursor-pointer">📋 Salin Teks</button>
-        <button id="btn-close-detail-2" class="btn-ghost-moss px-4 py-2 text-xs font-semibold cursor-pointer">Tutup</button>
-      </div>
-    </div>
+      <section id="tab-riwayat" hidden>
+        <div class="card">
+          <div class="pilar-head">
+            <h2 class="card-title" style="margin:0;">Riwayat Evaluasi</h2>
+            <button class="btn btn-hijau" id="btnMuatUlangRiwayat" type="button">Muat Ulang</button>
+          </div>
+          <div id="listRiwayat" class="kecil">Belum dimuat.</div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
-    // =========================================================================
-    // DATA BAKU: 20 Butir Kompas Keputusan ToFarmer (4 Kalijaga x 5 Pilar)
-    // =========================================================================
-    const PILLARS = [
-      { id: 'Pilar 1', short: 'Pilar 1', title: 'Pilar 1: Komunitas & Narasi Kreatif' },
-      { id: 'Pilar 2', short: 'Pilar 2', title: 'Pilar 2: Inovasi & Rekayasa Teknologi' },
-      { id: 'Pilar 3', short: 'Pilar 3', title: 'Pilar 3: Ladang Belajar' },
-      { id: 'Pilar 4', short: 'Pilar 4', title: 'Pilar 4: Finansial & Investasi' },
-      { id: 'Pilar 5', short: 'Pilar 5', title: 'Pilar 5: Refleksi Petapa' }
-    ];
+    (function () {
+      "use strict";
+      const CFG = window.ADMIN_CONFIG || {};
+      const $ = (id) => document.getElementById(id);
 
-    const CHECKLIST_MASTER = [
-      // Pilar 1
-      { id: 'p1-1', pillar: 'Pilar 1', filter: 'Eling lan Waspada', label: 'Narasi berangkat dari realitas lapangan dan kapasitas anggota, bukan FOMO atau klaim kosong', sub: 'Kejujuran proses di atas sensasi' },
-      { id: 'p1-2', pillar: 'Pilar 1', filter: 'Angeli Ora Keli', label: 'Bahasa membumi, merangkul Fase Obrolan, dan menang tanpa ngasorake saat beda pendapat', sub: 'Menjaga harmoni tanpa menggurui' },
-      { id: 'p1-3', pillar: 'Pilar 1', filter: 'Sangkan Paraning', label: 'Cerita mengantar anggota dari sekadar ikut (kulit) menuju pemahaman nilai dan estafet peran (inti)', sub: 'Selaras dengan alur Obrolan -> Aksi -> Integrasi' },
-      { id: 'p1-4', pillar: 'Pilar 1', filter: 'Memayu Hayuning', label: 'Konten mengangkat martabat petani dan membuat ruang diskusi terasa adem serta memicu aksi', sub: 'Kreativitas sebagai alat penguat solidaritas' },
-      // Pilar 2
-      { id: 'p2-1', pillar: 'Pilar 2', filter: 'Eling lan Waspada', label: 'Alat/kode/robotika lahir dari kebutuhan nyata dan sadar batas infrastruktur zero-cost/hemat', sub: 'Tidak over-engineering demi gaya teknis' },
-      { id: 'p2-2', pillar: 'Pilar 2', filter: 'Angeli Ora Keli', label: "Teknologi membaur dengan kebiasaan kerja petani; AI berperan sebagai pustakawan, manusia validator", sub: "Mendampingi 'bahasa tanah', bukan mendikte" },
-      { id: 'p2-3', pillar: 'Pilar 2', filter: 'Sangkan Paraning', label: 'Struktur modular dan terdokumentasi jelas dari Catatan Praktik hingga siap diuji di Ladang', sub: 'Mudah dirawat dan diwariskan ke generasi berikutnya' },
-      { id: 'p2-4', pillar: 'Pilar 2', filter: 'Memayu Hayuning', label: 'Mengurangi beban fisik/biaya, menjaga privasi data, dan bisa direplikasi komunitas lain', sub: 'Mekanisasi tepat guna yang berdaulat' },
-      // Pilar 3
-      { id: 'p3-1', pillar: 'Pilar 3', filter: 'Eling lan Waspada', label: 'Uji coba membaca kondisi tanah, cuaca, dan batas lahan dulu sebelum skala besar', sub: 'Proof of Work tanpa taruhan buta' },
-      { id: 'p3-2', pillar: 'Pilar 3', filter: 'Angeli Ora Keli', label: 'Mengawinkan praktik lokal yang teruji dengan eksperimen baru secara berdampingan', sub: 'Menghormati relasi manusia-alam' },
-      { id: 'p3-3', pillar: 'Pilar 3', filter: 'Sangkan Paraning', label: 'Konteks, Proses, Hasil, dan Refleksi dicatat jujur (gagal pun bernilai) untuk naik ke Ilmu Baku', sub: 'Dari Catatan Praktik -> Rujukan Operasional -> Ilmu Baku' },
-      { id: 'p3-4', pillar: 'Pilar 3', filter: 'Memayu Hayuning', label: 'Memulihkan kesuburan tanah, tata air, dan menghasilkan data yang bisa diduplikasi', sub: 'Laboratorium hidup yang menyehatkan ekosistem' },
-      // Pilar 4
-      { id: 'p4-1', pillar: 'Pilar 4', filter: 'Eling lan Waspada', label: "Menjaga disiplin 'uang dingin' / Nabung Receh tanpa utang memaksa atau janji cuan instan", sub: 'Realistis terhadap risiko dan volatilitas' },
-      { id: 'p4-2', pillar: 'Pilar 4', filter: 'Angeli Ora Keli', label: 'Menghubungkan instrumen digital/aset dengan ekonomi riil agar runway tetap membumi', sub: 'Modal sebagai bahan bakar, bukan tuan' },
-      { id: 'p4-3', pillar: 'Pilar 4', filter: 'Sangkan Paraning', label: 'Alur kas, target fase, dan skenario compounding transparan serta terukur sejak awal', sub: 'Jelas batas aman sebelum mengaktifkan mesin otomatis' },
-      { id: 'p4-4', pillar: 'Pilar 4', filter: 'Memayu Hayuning', label: 'Memperkuat kemandirian dan napas panjang ekosistem tanpa mengorbankan integritas anggota', sub: 'Sirkulasi manfaat yang adil dan berkelanjutan' },
-      // Pilar 5
-      { id: 'p5-1', pillar: 'Pilar 5', filter: 'Eling lan Waspada', label: 'Audit batin berkala: apakah keputusan ini masih jujur atau sekadar ego/target angka?', sub: 'Membedakan suara nurani dan ambisi sesaat' },
-      { id: 'p5-2', pillar: 'Pilar 5', filter: 'Angeli Ora Keli', label: 'Menjaga keseimbangan antara kecepatan inovasi/modal dengan martabat manusia dan alam', sub: 'Mencegah ekosistem jadi mesin dingin' },
-      { id: 'p5-3', pillar: 'Pilar 5', filter: 'Sangkan Paraning', label: 'Berani menggugurkan atau merevisi Ilmu Baku lama beserta arsipnya saat bukti baru muncul', sub: 'Kebenaran yang rendah hati dan provisional' },
-      { id: 'p5-4', pillar: 'Pilar 5', filter: 'Memayu Hayuning', label: 'Menanyakan dampak jangka panjang bagi generasi penerus sebelum mengetok palu keputusan', sub: 'Penjaga kompas etika dan kemanusiaan' }
-    ];
+      const PILAR_RESMI = [
+        "Pilar 1: Komunitas & Narasi Kreatif",
+        "Pilar 2: Inovasi & Rekayasa Teknologi",
+        "Pilar 3: Ladang Belajar",
+        "Pilar 4: Finansial & Investasi",
+        "Pilar 5: Refleksi Petapa"
+      ];
+      const FILTER_KALIJAGA = [
+        { key: "eling", label: "[Eling lan Waspada]", desc: "Realitas lapangan, kapasitas nyata, bebas FOMO/klaim kosong." },
+        { key: "angeli", label: "[Angeli Ora Keli]", desc: "Selaras dengan kearifan lokal & alur warga; menang tanpa ngasorake." },
+        { key: "sangkan", label: "[Sangkan Paraning]", desc: "Tahapan jelas dari kulit ke inti, terdokumentasi, siap direvisi." },
+        { key: "memayu", label: "[Memayu Hayuning]", desc: "Dampak nyata, menjaga martabat manusia & ekologi, tanpa beban/tekor." }
+      ];
+      const POTONGAN_KATA = [
+        "Layak dieksekusi bertahap.",
+        "Perlu uji petak kecil dulu.",
+        "Kejujuran proses terjaga.",
+        "Perlu sinkronisasi 2 pengurus.",
+        "Siap naik ke Catatan Praktik.",
+        "Tahan dulu: cek kas & kapasitas."
+      ];
 
-    const WORD_CHIPS = [
-      'Berdasarkan pengamatan lapangan,',
-      'Perlu uji coba petak kecil dulu.',
-      'Masih didorong tren/ego sesaat.',
-      'Sudah selaras dengan uang dingin.',
-      'Siap naik ke Rujukan Operasional.',
-      'Tetap catat kegagalan sebagai data belajar.',
-      'Arahkan diskusi dengan bahasa membumi.',
-      'Lakukan audit batin ulang sebelum eksekusi.'
-    ];
+      const state = { wallet: null, pin: "", checked: {}, riwayat: [] };
+      PILAR_RESMI.forEach((_, pi) => FILTER_KALIJAGA.forEach((f) => { state.checked[`p${pi + 1}-${f.key}`] = false; }));
 
-    const LS_CFG_KEY = 'tofarmer_supabase_cfg_v1';
-    const LS_HISTORY_KEY = 'tofarmer_kompas_history_v1';
-
-    // State Aplikasi
-    let activeTab = 'Pilar 1';
-    let itemStates = {}; // { [id]: { checked: bool, note: string } }
-    let historyCache = [];
-    let supabaseCfg = { url: '', key: '', table: 'kompas_evaluasi' };
-
-    CHECKLIST_MASTER.forEach(item => {
-      itemStates[item.id] = { checked: false, note: '' };
-    });
-
-    // =========================================================================
-    // HELPER UI: Toast & Clipboard
-    // =========================================================================
-    function showToast(msg, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      el.className = 'toast';
-      if (type === 'error') {
-        el.style.borderColor = '#ef4444';
-        el.style.color = '#fecaca';
-      } else if (type === 'warn') {
-        el.style.borderColor = '#eab308';
-        el.style.color = '#fef08a';
-      } else {
-        el.style.borderColor = '#4ade80';
-        el.style.color = '#bbf7d0';
+      function pesanError(res) {
+        if (!res) return "Gagal: tidak diketahui";
+        switch (res.error) {
+          case "admin_belum_diatur": return "Belum ada pengurus yang diatur (secret ADMIN_IDS kosong).";
+          case "bukan_admin": return "Alamat dompetmu belum terdaftar sebagai pengurus.";
+          case "bad_pin": return "PIN salah (sisa percobaan: " + (res.left == null ? "?" : res.left) + ")";
+          case "locked": return "Terlalu banyak salah PIN. Coba lagi " + (res.retry_min || 15) + " menit lagi.";
+          case "pin_publik": return "PIN pengurus belum aman: buat PIN dompet baru dulu di menu Frasa pada Dompet.";
+          case "network": return "Koneksi bermasalah, coba lagi.";
+          default: return "Gagal: " + (res.error || "tidak diketahui");
+        }
       }
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => el.remove(), 3500);
-    }
 
-    function copyTextToClipboard(text, successMsg = 'Teks berhasil disalin!') {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg);
-      } catch (e) {
-        showToast('Gagal menyalin teks secara otomatis.', 'error');
+      async function adm(action, extra) {
+        try {
+          const { data, error } = await supabaseClient.functions.invoke("tof-vault", {
+            body: Object.assign({ action, profile_id: state.wallet, pin: state.pin }, extra || {})
+          });
+          if (error) { console.log(error); return { ok: false, error: "network" }; }
+          return data || { ok: false, error: "empty" };
+        } catch (e) { console.log(e); return { ok: false, error: "network" }; }
       }
-      document.body.removeChild(ta);
-    }
 
-    // =========================================================================
-    // KONFIGURASI SUPABASE
-    // =========================================================================
-    function loadSupabaseConfig() {
-      try {
-        const raw = localStorage.getItem(LS_CFG_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          supabaseCfg = {
-            url: (parsed.url || '').trim().replace(/\/+$/, ''),
-            key: (parsed.key || '').trim(),
-            table: (parsed.table || 'kompas_evaluasi').trim()
+      function hitungSkor() {
+        let total = 0;
+        const perPilar = {};
+        PILAR_RESMI.forEach((pilar, pi) => {
+          let s = 0;
+          FILTER_KALIJAGA.forEach((f) => { if (state.checked[`p${pi + 1}-${f.key}`]) s += 1; });
+          perPilar[pilar] = s;
+          total += s;
+        });
+        const pct = total / 20;
+        const rekomendasi = pct >= 0.75 ? "HIJAU (Eksekusi & Catat)" : pct >= 0.45 ? "KUNING (Uji Skala Kecil)" : "MERAH (Rombak / Tahan)";
+        return { total, perPilar, rekomendasi };
+      }
+
+      function buildPayload() {
+        const { total, perPilar, rekomendasi } = hitungSkor();
+        return {
+          pengurus_wallet: state.wallet,
+          judul: $("judulKeputusan").value.trim(),
+          pilar_utama: $("pilarUtama").value,
+          konteks: $("konteksKeputusan").value.trim(),
+          skor_total: total,
+          skor_maks: 20,
+          rekomendasi,
+          catatan_evaluasi: $("catatanEvaluasi").value.trim(),
+          checklist_json: { per_pilar: perPilar, items: state.checked }
+        };
+      }
+
+      function renderStatsAndPayload() {
+        const { total, perPilar, rekomendasi } = hitungSkor();
+        $("skorTotal").textContent = `${total} / 20`;
+        $("statusKompas").textContent = rekomendasi.split(" ")[0];
+        PILAR_RESMI.forEach((pilar, pi) => {
+          const badge = $(`badge-pilar-${pi + 1}`);
+          if (!badge) return;
+          const s = perPilar[pilar];
+          badge.textContent = `${s}/4`;
+          badge.className = "badge " + (s === 4 ? "b-hijau" : s >= 2 ? "b-kuning" : "b-merah");
+        });
+        $("jumlahRiwayat").textContent = String(state.riwayat.length);
+        $("pratinjauJson").value = JSON.stringify(buildPayload(), null, 2);
+      }
+
+      function renderChecklist() {
+        const host = $("daftarChecklist");
+        host.innerHTML = "";
+        PILAR_RESMI.forEach((pilar, pi) => {
+          const box = document.createElement("div");
+          box.className = "pilar-box";
+          const head = document.createElement("div");
+          head.className = "pilar-head";
+          head.innerHTML = `<div class="pilar-name">${pilar}</div><span class="badge b-merah" id="badge-pilar-${pi + 1}">0/4</span>`;
+          box.appendChild(head);
+
+          FILTER_KALIJAGA.forEach((f) => {
+            const id = `p${pi + 1}-${f.key}`;
+            const row = document.createElement("label");
+            row.className = "cek-item";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = !!state.checked[id];
+            cb.addEventListener("change", () => { state.checked[id] = cb.checked; renderStatsAndPayload(); });
+            const txt = document.createElement("div");
+            txt.innerHTML = `<strong>${f.label}</strong><div class="kecil">${f.desc}</div>`;
+            row.append(cb, txt);
+            box.appendChild(row);
+          });
+          host.appendChild(box);
+        });
+      }
+
+      function renderPerakitKata() {
+        const bar = $("bankKata");
+        bar.innerHTML = "";
+        POTONGAN_KATA.forEach((kata) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip-kata";
+          chip.textContent = "+ " + kata;
+          chip.addEventListener("click", () => {
+            const ta = $("catatanEvaluasi");
+            ta.value = ta.value.trim() ? `${ta.value.trim()} ${kata}` : kata;
+            renderStatsAndPayload();
+          });
+          bar.appendChild(chip);
+        });
+      }
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      }
+
+      function renderRiwayat() {
+        const host = $("listRiwayat");
+        if (!state.riwayat.length) { host.textContent = "Belum ada evaluasi tersimpan."; return; }
+        host.innerHTML = "";
+        state.riwayat.forEach((r) => {
+          const div = document.createElement("div");
+          div.className = "riwayat-item";
+          const tgl = r.dibuat ? new Date(r.dibuat).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "-";
+          div.innerHTML = `
+            <div class="pilar-head"><strong>${esc(r.judul || "(Tanpa judul)")}</strong><span class="badge b-hijau">${Number(r.skor_total || 0)}/20</span></div>
+            <div class="kecil">${esc(r.pilar_utama || "")} · ${tgl} · <span class="mono">${esc(r.pengurus_wallet || "")}</span></div>
+            ${r.catatan_evaluasi ? `<div style="margin-top:6px;">${esc(r.catatan_evaluasi)}</div>` : ""}
+          `;
+          host.appendChild(div);
+        });
+      }
+
+      async function muatRiwayat() {
+        const res = await adm("admin_kompas_daftar", { limit: 30 });
+        if (res && res.ok && Array.isArray(res.daftar)) state.riwayat = res.daftar;
+        renderRiwayat();
+        renderStatsAndPayload();
+      }
+
+      async function simpanKeSupabase() {
+        const payload = buildPayload();
+        const msg = $("pesanSimpan");
+        if (!payload.judul) { msg.className = "galat"; msg.textContent = "Isi judul keputusan dulu."; return; }
+        const btn = $("btnSimpanSupabase");
+        btn.disabled = true;
+        msg.className = "kecil";
+        msg.textContent = "Menyimpan ke Supabase…";
+        const res = await adm("admin_kompas_simpan", { evaluasi: payload });
+        btn.disabled = false;
+        if (!res.ok) { msg.className = "galat"; msg.textContent = pesanError(res); return; }
+        msg.className = "sukses";
+        msg.textContent = "Evaluasi tersimpan ✓";
+        muatRiwayat();
+      }
+
+      async function buka() {
+        const pin = $("pinPengurus").value.trim();
+        $("galatGerbang").textContent = "";
+        if (!/^\d{6}$/.test(pin)) { $("galatGerbang").textContent = "PIN harus 6 digit angka."; return; }
+        $("btnBuka").disabled = true;
+        state.pin = pin;
+        const res = await adm("admin_pengaturan_ambil");
+        $("btnBuka").disabled = false;
+        $("pinPengurus").value = "";
+        if (!res.ok) { state.pin = ""; $("galatGerbang").textContent = pesanError(res); return; }
+        $("gerbang").hidden = true;
+        $("isi").hidden = false;
+        renderChecklist();
+        renderPerakitKata();
+        renderStatsAndPayload();
+        muatRiwayat();
+      }
+
+      function mulai() {
+        const wallet = localStorage.getItem("tof_wallet");
+        if (!wallet) {
+          const balik = window.location.pathname + window.location.search;
+          try { localStorage.setItem("redirect_to", balik); } catch (e) {}
+          if (!CFG.tanpaRedirect) window.location.href = "login.html?next=" + encodeURIComponent(balik);
+          $("statusDompet").textContent = "Dompet: belum masuk";
+          $("galatGerbang").textContent = "Masuk dulu lewat halaman login.";
+          $("btnBuka").disabled = true;
+          return;
+        }
+        state.wallet = wallet;
+        $("statusDompet").textContent = "Dompet: " + wallet.slice(0, 6) + "…" + wallet.slice(-4);
+        $("btnBuka").onclick = buka;
+        $("pinPengurus").onkeydown = (e) => { if (e.key === "Enter") buka(); };
+        window.addEventListener("pagehide", () => { state.pin = ""; });
+
+        document.querySelectorAll(".tab").forEach((t) => {
+          t.onclick = () => {
+            const tab = t.dataset.tab;
+            document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("aktif", x.dataset.tab === tab));
+            $("tab-evaluasi").hidden = tab !== "evaluasi";
+            $("tab-riwayat").hidden = tab !== "riwayat";
+            if (tab === "riwayat") muatRiwayat();
           };
-        }
-      } catch (e) {
-        console.error(e);
-      }
-      document.getElementById('cfg-url').value = supabaseCfg.url;
-      document.getElementById('cfg-key').value = supabaseCfg.key;
-      document.getElementById('cfg-table').value = supabaseCfg.table || 'kompas_evaluasi';
-      updateConnBadge();
-    }
-
-    function isSupabaseReady() {
-      return Boolean(supabaseCfg.url && supabaseCfg.key && supabaseCfg.table);
-    }
-
-    function updateConnBadge() {
-      const badge = document.getElementById('conn-badge');
-      if (isSupabaseReady()) {
-        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Supabase Siap';
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#102418] border border-emerald-500/50 text-emerald-300';
-      } else {
-        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Mode Lokal';
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#102418] border border-[#1e3a28] text-amber-300';
-      }
-    }
-
-    async function testSupabaseConnection() {
-      const url = document.getElementById('cfg-url').value.trim().replace(/\/+$/, '');
-      const key = document.getElementById('cfg-key').value.trim();
-      const table = document.getElementById('cfg-table').value.trim() || 'kompas_evaluasi';
-      if (!url || !key) {
-        showToast('Isi SUPABASE_URL dan SUPABASE_ANON_KEY dulu.', 'warn');
-        return;
-      }
-      try {
-        const res = await fetch(`${url}/rest/v1/${table}?select=id&limit=1`, {
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`
-          }
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        showToast('Koneksi Supabase berhasil!');
-      } catch (err) {
-        showToast(`Gagal terhubung: ${err.message}. Pastikan URL, key, dan tabel sudah dibuat.`, 'error');
-      }
-    }
 
-    // =========================================================================
-    // RENDER TAB & CHECKLIST
-    // =========================================================================
-    function renderTabs() {
-      const container = document.getElementById('pillar-tabs');
-      const primaryPillar = document.getElementById('inp-pilar').value;
-      container.innerHTML = '';
-
-      PILLARS.forEach(p => {
-        const score = CHECKLIST_MASTER.filter(i => i.pillar === p.id && itemStates[i.id].checked).length;
-        const isActive = activeTab === p.id;
-        const isPrimary = primaryPillar === p.id;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `px-2.5 py-2 rounded-xl border text-left transition cursor-pointer ${
-          isActive
-            ? 'tab-active'
-            : 'bg-[#09150e] border-[#1e3a28] text-emerald-100/80 hover:border-emerald-500/50'
-        }`;
-        btn.innerHTML = `
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-[11px] font-bold">${p.short} ${isPrimary ? '★' : ''}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-black/40 border border-[#1e3a28] font-mono">${score}/4</span>
-          </div>
-          <div class="text-[10px] opacity-75 truncate mt-0.5">${p.title.split(': ')[1]}</div>
-        `;
-        btn.onclick = () => {
-          activeTab = p.id;
-          renderTabs();
-          renderChecklist();
+        ["judulKeputusan", "pilarUtama", "konteksKeputusan", "catatanEvaluasi"].forEach((id) => {
+          $(id).addEventListener("input", renderStatsAndPayload);
+          $(id).addEventListener("change", renderStatsAndPayload);
+        });
+        $("btnSimpanSupabase").onclick = simpanKeSupabase;
+        $("btnMuatUlangRiwayat").onclick = muatRiwayat;
+        $("btnSalinRingkasan").onclick = async () => {
+          const p = buildPayload();
+          const teks = `🧭 *Kompas Keputusan ToFarmer*\n• ${p.judul || "-"}\n• ${p.pilar_utama}\n• Skor: ${p.skor_total}/20 (${p.rekomendasi})\n• ${p.catatan_evaluasi || "-"}`;
+          try { await navigator.clipboard.writeText(teks); $("pesanSimpan").className = "sukses"; $("pesanSimpan").textContent = "Ringkasan tersalin ✓"; }
+          catch (e) { $("pesanSimpan").className = "galat"; $("pesanSimpan").textContent = "Gagal menyalin."; }
         };
-        container.appendChild(btn);
-      });
-    }
-
-    function renderChecklist() {
-      const container = document.getElementById('checklist-container');
-      const items = CHECKLIST_MASTER.filter(i => i.pillar === activeTab);
-      const pillarInfo = PILLARS.find(p => p.id === activeTab);
-
-      let html = `<p class="text-xs font-semibold text-emerald-300 mb-2">${pillarInfo.title}</p>`;
-      items.forEach(item => {
-        const st = itemStates[item.id];
-        html += `
-          <div class="p-3.5 rounded-xl border transition ${
-            st.checked
-              ? 'bg-emerald-950/35 border-[#4ade80]/60'
-              : 'bg-[#09150e] border-[#1e3a28] hover:border-[#2d573d]'
-          }">
-            <label class="flex items-start gap-3 cursor-pointer">
-              <input type="checkbox" data-id="${item.id}" class="chk-item mt-1 w-4 h-4 accent-emerald-400 cursor-pointer shrink-0" ${st.checked ? 'checked' : ''} />
-              <div class="flex-1 min-w-0">
-                <div class="flex flex-wrap items-center gap-2 mb-0.5">
-                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#102418] border border-[#eab308]/40 text-[#fde047]">
-                    ${item.filter}
-                  </span>
-                </div>
-                <p class="text-xs sm:text-sm font-medium text-emerald-50 leading-snug">${item.label}</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">${item.sub}</p>
-              </div>
-            </label>
-            <input type="text" data-note-id="${item.id}" value="${st.note.replace(/"/g, '&quot;')}" placeholder="Catatan opsional bukti / kendala butir ini..." class="note-item input-menoreh w-full mt-2.5 px-3 py-1.5 text-xs" />
-          </div>
-        `;
-      });
-
-      container.innerHTML = html;
-
-      container.querySelectorAll('.chk-item').forEach(chk => {
-        chk.addEventListener('change', e => {
-          const id = e.target.getAttribute('data-id');
-          itemStates[id].checked = e.target.checked;
-          renderTabs();
-          renderChecklist();
-          updateScoreAndBuilder();
-        });
-      });
-
-      container.querySelectorAll('.note-item').forEach(inp => {
-        inp.addEventListener('input', e => {
-          const id = e.target.getAttribute('data-note-id');
-          itemStates[id].note = e.target.value;
-          updateScoreAndBuilder();
-        });
-      });
-    }
-
-    function renderWordChips() {
-      const box = document.getElementById('word-chips');
-      box.innerHTML = '';
-      WORD_CHIPS.forEach(chip => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'chip-word px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer';
-        btn.textContent = `+ ${chip}`;
-        btn.onclick = () => {
-          const ta = document.getElementById('out-evaluasi');
-          const prefix = ta.value.trim().length > 0 ? '\n' : '';
-          ta.value = `${ta.value.trim()}${prefix}• Catatan tambahan: ${chip}`;
-          showToast('Frasa disisipkan ke output evaluasi.');
+        $("btnResetForm").onclick = () => {
+          $("judulKeputusan").value = ""; $("konteksKeputusan").value = ""; $("catatanEvaluasi").value = "";
+          Object.keys(state.checked).forEach((k) => { state.checked[k] = false; });
+          renderChecklist(); renderStatsAndPayload(); $("pesanSimpan").textContent = "";
         };
-        box.appendChild(btn);
-      });
-    }
-
-    // =========================================================================
-    // HITUNG SKOR & RAKIT KATA OTOMATIS
-    // =========================================================================
-    function computeScore() {
-      const primaryPillar = document.getElementById('inp-pilar').value;
-      const primaryItems = CHECKLIST_MASTER.filter(i => i.pillar === primaryPillar);
-      const primaryScore = primaryItems.filter(i => itemStates[i.id].checked).length;
-      const totalScore = CHECKLIST_MASTER.filter(i => itemStates[i.id].checked).length;
-
-      const primaryPct = Math.round((primaryScore / 4) * 100);
-      const totalPct = Math.round((totalScore / 20) * 100);
-
-      let statusLabel = 'Tahan atau Rombak Ulang';
-      let statusSub = 'Skor pilar utama < 2/4 atau total < 50%';
-      let level = 'RED';
-
-      if (primaryScore === 4 || totalPct >= 80) {
-        statusLabel = 'Layak Eksekusi & Dokumentasikan';
-        statusSub = 'Pilar utama lolos 4/4 atau skor total ≥ 80%';
-        level = 'GREEN';
-      } else if ((primaryScore >= 2 && primaryScore <= 3) || (totalPct >= 50 && totalPct <= 79)) {
-        statusLabel = 'Uji Skala Kecil / Lengkapi Kekurangan';
-        statusSub = 'Pilar utama 2–3/4 atau skor total 50–79%';
-        level = 'YELLOW';
       }
 
-      return { primaryPillar, primaryScore, primaryPct, totalScore, totalPct, statusLabel, statusSub, level };
-    }
-
-    function updateScoreAndBuilder(forceRebuild = true) {
-      const s = computeScore();
-
-      document.getElementById('score-primary-text').textContent = `${s.primaryScore} / 4`;
-      document.getElementById('score-primary-pct').textContent = `${s.primaryPct}%`;
-      document.getElementById('score-total-text').textContent = `${s.totalScore} / 20`;
-      document.getElementById('score-total-pct').textContent = `(${s.totalPct}%)`;
-      document.getElementById('progress-bar-total').style.width = `${s.totalPct}%`;
-
-      const box = document.getElementById('status-badge-box');
-      const dot = document.getElementById('status-dot');
-      document.getElementById('status-label').textContent = s.statusLabel;
-      document.getElementById('status-sub').textContent = s.statusSub;
-
-      if (s.level === 'GREEN') {
-        box.className = 'px-4 py-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/50 text-emerald-200 flex items-center gap-3';
-        dot.className = 'w-3 h-3 rounded-full bg-emerald-400 shrink-0';
-      } else if (s.level === 'YELLOW') {
-        box.className = 'px-4 py-2.5 rounded-xl border border-amber-500/50 bg-amber-950/40 text-amber-200 flex items-center gap-3';
-        dot.className = 'w-3 h-3 rounded-full bg-amber-400 shrink-0';
-      } else {
-        box.className = 'px-4 py-2.5 rounded-xl border border-red-500/40 bg-red-950/40 text-red-200 flex items-center gap-3';
-        dot.className = 'w-3 h-3 rounded-full bg-red-400 shrink-0';
-      }
-
-      if (forceRebuild) {
-        buildEvaluationText(s);
-      }
-    }
-
-    function buildEvaluationText(s) {
-      const judul = document.getElementById('inp-judul').value.trim() || '(Belum diisi)';
-      const admin = document.getElementById('inp-admin').value.trim() || '(Belum diisi)';
-      const konteks = document.getElementById('inp-konteks').value.trim() || '-';
-      const pillarInfo = PILLARS.find(p => p.id === s.primaryPillar);
-
-      const passedPrimary = CHECKLIST_MASTER.filter(i => i.pillar === s.primaryPillar && itemStates[i.id].checked);
-      const missedPrimary = CHECKLIST_MASTER.filter(i => i.pillar === s.primaryPillar && !itemStates[i.id].checked);
-
-      const passedText = passedPrimary.length
-        ? passedPrimary.map(i => `  ✓ [${i.filter}] ${i.label}${itemStates[i.id].note ? ` (Catatan: ${itemStates[i.id].note})` : ''}`).join('\n')
-        : '  (Belum ada butir yang terpenuhi)';
-
-      const missedText = missedPrimary.length
-        ? missedPrimary.map(i => `  ✗ [${i.filter}] ${i.label}${itemStates[i.id].note ? ` (Catatan: ${itemStates[i.id].note})` : ''}`).join('\n')
-        : '  (Semua butir pilar utama telah terpenuhi)';
-
-      const out = [
-        `=== EVALUASI KOMPAS KEPUTUSAN TOFARMER ===`,
-        `Judul     : ${judul}`,
-        `Pilar     : ${pillarInfo.title}`,
-        `Admin     : ${admin}`,
-        `Konteks   : ${konteks}`,
-        ``,
-        `SKOR & STATUS:`,
-        `- Pilar Utama : ${s.primaryScore}/4 (${s.primaryPct}%)`,
-        `- Skor Total  : ${s.totalScore}/20 (${s.totalPct}%)`,
-        `- Keputusan   : ${s.statusLabel.toUpperCase()}`,
-        ``,
-        `BUTIR LOLOS (${pillarInfo.short}):`,
-        passedText,
-        ``,
-        `BUTIR BELUM TERPENUHI (${pillarInfo.short}):`,
-        missedText,
-        ``,
-        `REKOMENDASI TINDAK LANJUT:`,
-        s.level === 'GREEN'
-          ? `Langkah ini siap dieksekusi. Dokumentasikan Konteks, Proses, Hasil, dan Refleksi secara jujur agar dapat menjadi bahan Ilmu Baku.`
-          : s.level === 'YELLOW'
-          ? `Lakukan uji coba skala kecil terlebih dahulu atau lengkapi butir yang belum terpenuhi sebelum melangkah penuh.`
-          : `Tahan sementara dan rombak ulang rencana agar tetap selaras dengan nilai inti ToFarmer.`
-      ].join('\n');
-
-      document.getElementById('out-evaluasi').value = out;
-    }
-
-    // =========================================================================
-    // PENYIMPANAN (SUPABASE + LOCALSTORAGE FALLBACK)
-    // =========================================================================
-    function getLocalHistory() {
-      try {
-        return JSON.parse(localStorage.getItem(LS_HISTORY_KEY) || '[]');
-      } catch {
-        return [];
-      }
-    }
-
-    function setLocalHistory(arr) {
-      localStorage.setItem(LS_HISTORY_KEY, JSON.stringify(arr));
-    }
-
-    async function saveEvaluation() {
-      const judul = document.getElementById('inp-judul').value.trim();
-      const nama_admin = document.getElementById('inp-admin').value.trim();
-      if (!judul || !nama_admin) {
-        showToast('Mohon isi Judul Langkah/Keputusan dan Nama Admin terlebih dahulu.', 'warn');
-        return;
-      }
-
-      const s = computeScore();
-      const payload = {
-        judul,
-        pilar_utama: s.primaryPillar,
-        nama_admin,
-        konteks: document.getElementById('inp-konteks').value.trim(),
-        skor_pilar_utama: s.primaryScore,
-        skor_total: s.totalScore,
-        status_keputusan: s.statusLabel,
-        detail_checklist: CHECKLIST_MASTER.map(i => ({
-          id: i.id,
-          pillar: i.pillar,
-          filter: i.filter,
-          checked: itemStates[i.id].checked,
-          note: itemStates[i.id].note
-        })),
-        teks_evaluasi: document.getElementById('out-evaluasi').value
-      };
-
-      const btn = document.getElementById('btn-save-supabase');
-      btn.disabled = true;
-      btn.textContent = '⏳ Menyimpan...';
-
-      if (isSupabaseReady()) {
-        try {
-          const res = await fetch(`${supabaseCfg.url}/rest/v1/${supabaseCfg.table}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: supabaseCfg.key,
-              Authorization: `Bearer ${supabaseCfg.key}`,
-              Prefer: 'return=representation'
-            },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          showToast('Berhasil disimpan ke Supabase!');
-          await loadHistory();
-        } catch (err) {
-          // Fallback ke localStorage
-          const localArr = getLocalHistory();
-          localArr.unshift({
-            ...payload,
-            id: `local-${Date.now()}`,
-            created_at: new Date().toISOString(),
-            _source: 'local'
-          });
-          setLocalHistory(localArr);
-          showToast(`Gagal ke Supabase (${err.message}). Tersimpan di lokal sebagai cadangan.`, 'warn');
-          await loadHistory();
-        }
-      } else {
-        const localArr = getLocalHistory();
-        localArr.unshift({
-          ...payload,
-          id: `local-${Date.now()}`,
-          created_at: new Date().toISOString(),
-          _source: 'local'
-        });
-        setLocalHistory(localArr);
-        showToast('Tersimpan Lokal (Mode Offline).');
-        await loadHistory();
-      }
-
-      btn.disabled = false;
-      btn.textContent = '💾 Simpan ke Supabase';
-    }
-
-    async function loadHistory() {
-      let combined = [];
-
-      if (isSupabaseReady()) {
-        try {
-          const res = await fetch(`${supabaseCfg.url}/rest/v1/${supabaseCfg.table}?select=*&order=created_at.desc`, {
-            headers: {
-              apikey: supabaseCfg.key,
-              Authorization: `Bearer ${supabaseCfg.key}`
-            }
-          });
-          if (res.ok) {
-            const remoteData = await res.json();
-            combined = remoteData.map(d => ({ ...d, _source: 'supabase' }));
-          }
-        } catch (e) {
-          console.warn('Gagal memuat dari Supabase, menampilkan lokal:', e);
-        }
-      }
-
-      const localData = getLocalHistory().map(d => ({ ...d, _source: 'local' }));
-      historyCache = [...localData, ...combined];
-      renderHistory();
-    }
-
-    function renderHistory() {
-      const filterPillar = document.getElementById('filter-history-pilar').value;
-      const tbody = document.getElementById('history-tbody');
-      const empty = document.getElementById('history-empty');
-
-      const filtered = filterPillar === 'ALL'
-        ? historyCache
-        : historyCache.filter(h => h.pilar_utama === filterPillar);
-
-      if (!filtered.length) {
-        tbody.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-
-      empty.classList.add('hidden');
-      tbody.innerHTML = filtered.map(row => {
-        const dt = row.created_at ? new Date(row.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-';
-        const statusColor = row.status_keputusan?.includes('Layak')
-          ? 'text-emerald-300 bg-emerald-950/60 border-emerald-500/40'
-          : row.status_keputusan?.includes('Uji')
-          ? 'text-amber-300 bg-amber-950/50 border-amber-500/40'
-          : 'text-red-300 bg-red-950/50 border-red-500/40';
-        const srcBadge = row._source === 'supabase'
-          ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-900/50 border border-emerald-500/40 text-emerald-300">Supabase</span>'
-          : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-900/40 border border-amber-500/40 text-amber-300">Lokal</span>';
-
-        return `
-          <tr class="hover:bg-[#11271a]/60 transition">
-            <td class="py-2.5 px-3 text-[11px] text-slate-400 whitespace-nowrap">${dt}</td>
-            <td class="py-2.5 px-3 font-semibold text-emerald-50 max-w-[220px] truncate">${row.judul || '-'}</td>
-            <td class="py-2.5 px-3 text-xs text-emerald-200 whitespace-nowrap">${row.pilar_utama || '-'}</td>
-            <td class="py-2.5 px-3 font-mono text-xs whitespace-nowrap">${row.skor_pilar_utama}/4 • ${row.skor_total}/20</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusColor}">${row.status_keputusan}</span>
-            </td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${srcBadge}</td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-              <button onclick="openDetail('${row.id}')" class="px-2 py-1 text-[11px] rounded-lg bg-[#102418] border border-[#1e3a28] hover:border-emerald-400 cursor-pointer">Detail</button>
-              <button onclick="deleteEntry('${row.id}', '${row._source}')" class="px-2 py-1 text-[11px] rounded-lg bg-red-950/50 border border-red-500/30 text-red-300 hover:border-red-400 cursor-pointer">Hapus</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    window.openDetail = function(id) {
-      const row = historyCache.find(r => String(r.id) === String(id));
-      if (!row) return;
-      document.getElementById('detail-title').textContent = row.judul;
-      document.getElementById('detail-meta').innerHTML = `
-        <div><strong>Pilar Utama:</strong> ${row.pilar_utama} &nbsp;|&nbsp; <strong>Admin:</strong> ${row.nama_admin}</div>
-        <div><strong>Skor:</strong> ${row.skor_pilar_utama}/4 (Utama), ${row.skor_total}/20 (Total) &nbsp;|&nbsp; <strong>Status:</strong> ${row.status_keputusan}</div>
-      `;
-      document.getElementById('detail-body').textContent = row.teks_evaluasi || '';
-      document.getElementById('modal-detail').classList.remove('hidden');
-    };
-
-    window.deleteEntry = async function(id, source) {
-      if (source === 'local') {
-        const next = getLocalHistory().filter(r => String(r.id) !== String(id));
-        setLocalHistory(next);
-        showToast('Catatan lokal dihapus.');
-        await loadHistory();
-        return;
-      }
-
-      if (!isSupabaseReady()) {
-        showToast('Koneksi Supabase belum siap untuk menghapus data.', 'warn');
-        return;
-      }
-
-      try {
-        const res = await fetch(`${supabaseCfg.url}/rest/v1/${supabaseCfg.table}?id=eq.${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-          headers: {
-            apikey: supabaseCfg.key,
-            Authorization: `Bearer ${supabaseCfg.key}`
-          }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        showToast('Catatan berhasil dihapus dari Supabase.');
-        await loadHistory();
-      } catch (err) {
-        showToast(`Gagal menghapus di Supabase: ${err.message}`, 'error');
-      }
-    };
-
-    // =========================================================================
-    // EXPORT CSV & JSON
-    // =========================================================================
-    function downloadFile(filename, content, mime) {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function exportJSON() {
-      if (!historyCache.length) return showToast('Belum ada data untuk diexport.', 'warn');
-      downloadFile(`kompas-tofarmer-${Date.now()}.json`, JSON.stringify(historyCache, null, 2), 'application/json');
-      showToast('Export JSON berhasil.');
-    }
-
-    function exportCSV() {
-      if (!historyCache.length) return showToast('Belum ada data untuk diexport.', 'warn');
-      const headers = ['created_at', 'judul', 'pilar_utama', 'nama_admin', 'skor_pilar_utama', 'skor_total', 'status_keputusan', 'konteks', '_source'];
-      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const lines = [headers.join(',')];
-      historyCache.forEach(r => {
-        lines.push(headers.map(h => esc(r[h])).join(','));
-      });
-      downloadFile(`kompas-tofarmer-${Date.now()}.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
-      showToast('Export CSV berhasil.');
-    }
-
-    // =========================================================================
-    // EVENT LISTENERS & INISIALISASI
-    // =========================================================================
-    document.addEventListener('DOMContentLoaded', () => {
-      loadSupabaseConfig();
-      renderTabs();
-      renderChecklist();
-      renderWordChips();
-      updateScoreAndBuilder();
-      loadHistory();
-
-      // Sinkronisasi input form dengan builder
-      ['inp-judul', 'inp-admin', 'inp-konteks'].forEach(id => {
-        document.getElementById(id).addEventListener('input', () => updateScoreAndBuilder(true));
-      });
-      document.getElementById('inp-pilar').addEventListener('change', e => {
-        activeTab = e.target.value;
-        renderTabs();
-        renderChecklist();
-        updateScoreAndBuilder(true);
-      });
-
-      // Toggle Panel Supabase
-      document.getElementById('btn-toggle-settings').onclick = () => {
-        document.getElementById('supabase-settings-panel').classList.toggle('hidden');
-      };
-      document.getElementById('btn-save-cfg').onclick = () => {
-        supabaseCfg = {
-          url: document.getElementById('cfg-url').value.trim().replace(/\/+$/, ''),
-          key: document.getElementById('cfg-key').value.trim(),
-          table: document.getElementById('cfg-table').value.trim() || 'kompas_evaluasi'
-        };
-        localStorage.setItem(LS_CFG_KEY, JSON.stringify(supabaseCfg));
-        updateConnBadge();
-        showToast('Konfigurasi Supabase disimpan lokal.');
-        loadHistory();
-      };
-      document.getElementById('btn-test-conn').onclick = testSupabaseConnection;
-
-      // Modal SQL
-      const modalSql = document.getElementById('modal-sql');
-      document.getElementById('btn-open-sql').onclick = () => modalSql.classList.remove('hidden');
-      document.getElementById('btn-close-sql').onclick = () => modalSql.classList.add('hidden');
-      document.getElementById('btn-close-sql-2').onclick = () => modalSql.classList.add('hidden');
-      document.getElementById('btn-copy-sql').onclick = () => {
-        copyTextToClipboard(document.getElementById('sql-code-block').textContent, 'Skrip SQL berhasil disalin!');
-      };
-
-      // Modal Detail
-      const modalDetail = document.getElementById('modal-detail');
-      document.getElementById('btn-close-detail').onclick = () => modalDetail.classList.add('hidden');
-      document.getElementById('btn-close-detail-2').onclick = () => modalDetail.classList.add('hidden');
-      document.getElementById('btn-copy-detail').onclick = () => {
-        copyTextToClipboard(document.getElementById('detail-body').textContent, 'Teks evaluasi disalin!');
-      };
-
-      // Tombol Utama
-      document.getElementById('btn-rebuild-text').onclick = () => {
-        updateScoreAndBuilder(true);
-        showToast('Teks evaluasi dirakit ulang.');
-      };
-      document.getElementById('btn-copy-eval').onclick = () => {
-        copyTextToClipboard(document.getElementById('out-evaluasi').value, 'Teks evaluasi berhasil disalin!');
-      };
-      document.getElementById('btn-save-supabase').onclick = saveEvaluation;
-
-      // Reset Form
-      document.getElementById('btn-reset-form').onclick = () => {
-        document.getElementById('inp-judul').value = '';
-        document.getElementById('inp-konteks').value = '';
-        CHECKLIST_MASTER.forEach(i => {
-          itemStates[i.id] = { checked: false, note: '' };
-        });
-        renderTabs();
-        renderChecklist();
-        updateScoreAndBuilder(true);
-        showToast('Form dan checklist di-reset.');
-      };
-
-      // Riwayat Controls
-      document.getElementById('filter-history-pilar').onchange = renderHistory;
-      document.getElementById('btn-refresh-history').onclick = loadHistory;
-      document.getElementById('btn-export-csv').onclick = exportCSV;
-      document.getElementById('btn-export-json').onclick = exportJSON;
-    });
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mulai);
+      else mulai();
+    })();
   </script>
 </body>
 </html>
