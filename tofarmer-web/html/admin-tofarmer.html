@@ -431,7 +431,7 @@
       <div class="stats">
         <div class="stat">
           <div class="stat-val" id="skorTotal">0 / 20</div>
-          <div class="stat-lbl">Skor Checklist</div>
+          <div class="stat-lbl">Jawaban Ya</div>
         </div>
 
         <div class="stat">
@@ -511,15 +511,26 @@
         </div>
 
         <div class="card">
+          <h2 class="card-title">2. Rambu Berhenti</h2>
+          <div id="daftarRambu"></div>
+        </div>
+
+        <div class="card">
           <h2 class="card-title">
-            2. Ceklist 5 Pilar Resmi × 4 Filter Kalijaga
+            3. Empat Pertanyaan Pilar Utama
           </h2>
 
           <div id="daftarChecklist"></div>
         </div>
 
         <div class="card">
-          <h2 class="card-title">3. Perakit Kata Evaluasi</h2>
+          <h2 class="card-title">4. Tindak Lanjut &amp; Catatan</h2>
+          <label class="lbl" for="langkah">Langkah terkecil berikutnya</label>
+          <input class="inp" id="langkah" />
+          <div class="grid-2">
+            <div><label class="lbl" for="pj">Penanggung jawab</label><input class="inp" id="pj" /></div>
+            <div><label class="lbl" for="tinjau">Tanggal tinjau</label><input class="inp" id="tinjau" type="date" /></div>
+          </div>
 
           <div class="perakit-bar" id="bankKata"></div>
 
@@ -530,16 +541,7 @@
             placeholder="Rakit ringkasan evaluasi di sini…"
           ></textarea>
 
-          <label class="lbl" for="pratinjauJson">
-            Payload Data Evaluasi
-          </label>
-
-          <textarea
-            class="inp mono"
-            id="pratinjauJson"
-            rows="6"
-            readonly
-          ></textarea>
+          <textarea id="pratinjauJson" hidden readonly></textarea>
 
           <div class="aksi">
             <button class="btn btn-grad" id="btnSimpanSupabase" type="button">
@@ -575,6 +577,15 @@
             >
               Muat Ulang
             </button>
+          </div>
+
+          <div class="grid-2">
+            <select class="inp" id="saring">
+              <option value="">Semua catatan</option>
+              <option value="tinjau">Perlu ditinjau</option>
+              <option value="selesai">Sudah ada hasil</option>
+            </select>
+            <button class="btn btn-abu" id="btnCsv" type="button">Unduh CSV</button>
           </div>
 
           <div id="listRiwayat" class="kecil">
@@ -730,17 +741,10 @@
       const state = {
         wallet: null,
         pin: "",
-        checked: {},
+        jawab: {},
         evidence: {},
         riwayat: []
       };
-
-      PILAR_RESMI.forEach((_, pi) =>
-        FILTER_KALIJAGA.forEach((f) => {
-          state.checked[`p${pi + 1}-${f.key}`] = false;
-          state.evidence[`p${pi + 1}-${f.key}`] = "";
-        })
-      );
 
       function pesanError(res) {
         if (!res) return "Gagal: tidak diketahui";
@@ -819,260 +823,146 @@
         }
       }
 
+      const RAMBU = [
+        "Memakai uang atau utang yang tidak sanggup kita relakan?",
+        "Bisa merusak tanah, air, tetangga, atau data anggota?",
+        "Ada klaim atau janji yang belum bisa dibuktikan?"
+      ];
+
+      // Urutan per pilar: Eling, Angeli, Sangkan, Memayu
+      const TANYA = [
+        ["Ceritanya sesuai kenyataan lapangan?", "Bahasanya merangkul anggota yang berbeda?", "Jelas siapa yang meneruskan setelah obrolan?", "Ada yang hidupnya ikut terbantu?"],
+        ["Kebutuhannya benar-benar ada, dan cara sederhana tidak cukup?", "Cocok dengan kebiasaan kerja pemakainya?", "Bisa dirawat orang lain?", "Mengurangi beban atau biaya?"],
+        ["Sudah cek kondisi tanah, air, dan musimnya?", "Sudah tanya orang yang biasa mengerjakannya?", "Sudah tahu apa yang akan dicatat sejak awal?", "Baik untuk kesuburan tanah dan lingkungan?"],
+        ["Batas rugi sudah ditentukan?", "Uangnya terhubung ke kebutuhan nyata?", "Arus dan penggunaan dananya bisa ditelusuri?", "Membuat ekosistem lebih mandiri?"],
+        ["Dibutuhkan, bukan karena gengsi atau takut tertinggal?", "Tetap menghormati orang dan alam?", "Siap mengubahnya kalau ternyata keliru?", "Dampak jangka panjangnya baik?"]
+      ];
+
+      const PILIHAN = ["Ya", "Belum", "Tidak tahu", "Tidak relevan"];
+
+      function idxPilar() {
+        return Math.max(0, PILAR_RESMI.indexOf($("pilarUtama").value));
+      }
+
       function hitungSkor() {
-        let total = 0;
-        const perPilar = {};
+        const pi = idxPilar();
+        const butir = FILTER_KALIJAGA.map((f, fi) => ({
+          filter: f.key,
+          tanya: TANYA[pi][fi],
+          jawab: state.jawab[`p${pi + 1}-${f.key}`] || "",
+          bukti: state.evidence[`p${pi + 1}-${f.key}`] || ""
+        }));
+        const rambu = RAMBU.map((tanya, i) => ({ tanya, jawab: state.jawab[`r${i}`] || "" }));
 
-        PILAR_RESMI.forEach((pilar, pi) => {
-          let s = 0;
-
-          FILTER_KALIJAGA.forEach((f) => {
-            if (state.checked[`p${pi + 1}-${f.key}`]) {
-              s += 1;
-            }
-          });
-
-          perPilar[pilar] = s;
-          total += s;
-        });
-
-        const pct = total / 20;
+        const total = butir.filter((b) => b.jawab === "Ya").length;
+        const relevan = butir.filter((b) => b.jawab !== "Tidak relevan").length;
+        const cek = butir.filter((b) => b.jawab === "Belum" || b.jawab === "Tidak tahu").map((b) => b.tanya);
+        const lengkap = butir.every((b) => b.jawab) && rambu.every((r) => r.jawab);
 
         const rekomendasi =
-          pct >= 0.75
-            ? "HIJAU (Eksekusi & Catat)"
-            : pct >= 0.45
-              ? "KUNING (Uji Skala Kecil)"
-              : "MERAH (Rombak / Tahan)";
+          rambu.some((r) => r.jawab === "Ya")
+            ? "MERAH (Rombak / Tahan)"
+            : !lengkap
+              ? "BELUM LENGKAP"
+              : cek.length || !total
+                ? "KUNING (Uji Skala Kecil)"
+                : "HIJAU (Eksekusi & Catat)";
 
-        return {
-          total,
-          perPilar,
-          rekomendasi
-        };
+        return { total, relevan, cek, lengkap, butir, rambu, rekomendasi };
       }
 
       function buildPayload() {
-        const {
-          total,
-          perPilar,
-          rekomendasi
-        } = hitungSkor();
+        const h = hitungSkor();
 
         return {
           pengurus_wallet: state.wallet,
           judul: $("judulKeputusan").value.trim(),
           pilar_utama: $("pilarUtama").value,
           konteks: $("konteksKeputusan").value.trim(),
-          skor_total: total,
-          skor_maks: 20,
-          rekomendasi,
+          skor_total: h.total,
+          skor_maks: h.relevan,
+          rekomendasi: h.rekomendasi,
           catatan_evaluasi: $("catatanEvaluasi").value.trim(),
-
           checklist_json: {
-            // Kunci lama dipertahankan agar struktur payload tetap kompatibel.
-            per_pilar: perPilar,
-            items: state.checked,
-
-            // Data tambahan: status per pilar dan bukti untuk tiap indikator.
-            status_per_pilar: Object.fromEntries(
-              PILAR_RESMI.map((pilar) => {
-                const skor = perPilar[pilar];
-                return [pilar, {
-                  skor,
-                  maksimal: 4,
-                  status: skor === 4 ? "HIJAU" : skor >= 2 ? "KUNING" : "MERAH"
-                }];
-              })
-            ),
-            bukti: state.evidence,
-            indikator: PILAR_RESMI.map((pilar, pi) => ({
-              pilar,
-              items: FILTER_KALIJAGA.map((f, fi) => {
-                const id = `p${pi + 1}-${f.key}`;
-                const detail = INDIKATOR_PILAR[pi][fi];
-                return {
-                  id,
-                  filter: f.key,
-                  nama: f.label,
-                  terpenuhi: !!state.checked[id],
-                  uraian: detail.desc,
-                  catatan: detail.note,
-                  bukti: state.evidence[id] || ""
-                };
-              })
-            }))
+            versi: 2,
+            rambu: h.rambu,
+            butir: h.butir,
+            perlu_dicek: h.cek,
+            tindak: {
+              langkah: $("langkah").value.trim(),
+              pj: $("pj").value.trim(),
+              tinjau: $("tinjau").value
+            }
           }
         };
       }
 
       function renderStatsAndPayload() {
-        const {
-          total,
-          perPilar,
-          rekomendasi
-        } = hitungSkor();
+        const h = hitungSkor();
+        $("skorTotal").textContent = `${h.total} / ${h.relevan}`;
+        $("statusKompas").textContent = h.rekomendasi.split(" (")[0];
+        $("jumlahRiwayat").textContent = String(state.riwayat.length);
+      }
 
-        $("skorTotal").textContent = `${total} / 20`;
-
-        $("statusKompas").textContent =
-          rekomendasi.split(" ")[0];
-
-        PILAR_RESMI.forEach((pilar, pi) => {
-          const badge = $(`badge-pilar-${pi + 1}`);
-
-          if (!badge) return;
-
-          const s = perPilar[pilar];
-
-          badge.textContent = `${s}/4`;
-
-          badge.className =
-            "badge " +
-            (
-              s === 4
-                ? "b-hijau"
-                : s >= 2
-                  ? "b-kuning"
-                  : "b-merah"
-            );
-
-          badge.title = s === 4
-            ? "Hijau: 4/4 indikator terpenuhi"
-            : s >= 2
-              ? "Kuning: 2–3/4 indikator terpenuhi"
-              : "Merah: 0–1/4 indikator terpenuhi";
-        });
-
-        $("jumlahRiwayat").textContent =
-          String(state.riwayat.length);
-
-        $("pratinjauJson").value =
-          JSON.stringify(buildPayload(), null, 2);
+      function baris(id, judul, pilihan) {
+        const row = document.createElement("div");
+        row.className = "cek-item";
+        const txt = document.createElement("div");
+        txt.className = "indikator-copy";
+        const label = document.createElement("div");
+        label.className = "indikator-title";
+        label.textContent = judul;
+        const sel = document.createElement("select");
+        sel.className = "inp";
+        sel.setAttribute("aria-label", judul);
+        ["", ...pilihan].forEach((v) => sel.add(new Option(v || "— pilih —", v)));
+        sel.value = state.jawab[id] || "";
+        sel.onchange = () => {
+          state.jawab[id] = sel.value;
+          renderStatsAndPayload();
+        };
+        txt.append(label, sel);
+        row.appendChild(txt);
+        return row;
       }
 
       function renderChecklist() {
+        const pi = idxPilar();
+
+        $("daftarRambu").replaceChildren(
+          ...RAMBU.map((tanya, i) => baris(`r${i}`, tanya, ["Tidak", "Ya"]))
+        );
+
         const host = $("daftarChecklist");
         host.innerHTML = "";
 
-        PILAR_RESMI.forEach((pilar, pi) => {
-          const box = document.createElement("div");
-          box.className = "pilar-box";
+        FILTER_KALIJAGA.forEach((f, fi) => {
+          const id = `p${pi + 1}-${f.key}`;
+          const row = baris(id, `${f.label}: ${TANYA[pi][fi]}`, PILIHAN);
 
-          const head = document.createElement("div");
-          head.className = "pilar-head";
-
-          const name = document.createElement("div");
-          name.className = "pilar-name";
-          name.textContent = pilar;
-
-          const badge = document.createElement("span");
-          badge.className = "badge b-merah";
-          badge.id = `badge-pilar-${pi + 1}`;
-          badge.textContent = "0/4";
-
-          head.append(name, badge);
-          box.appendChild(head);
-
-          const intro = document.createElement("p");
-          intro.className = "kecil pilar-intro";
-          intro.textContent = [
-            "Narasi, kepercayaan, dan pertumbuhan komunitas.",
-            "Rekayasa yang menjawab kebutuhan dan bisa diwariskan.",
-            "Belajar dari tanah, praktik, dan hasil yang dapat diuji.",
-            "Modal yang sehat, terukur, dan berpihak pada kemandirian.",
-            "Memeriksa niat, memperbaiki arah, dan menjaga kemanusiaan."
-          ][pi];
-          box.appendChild(intro);
-
-          FILTER_KALIJAGA.forEach((f, fi) => {
-            const id = `p${pi + 1}-${f.key}`;
-            const detail = INDIKATOR_PILAR[pi][fi];
-
-            const row = document.createElement("div");
-            row.className = "cek-item";
-
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.id = id;
-            cb.checked = !!state.checked[id];
-            cb.setAttribute("aria-label", `${f.label} — ${pilar}`);
-
-            cb.addEventListener("change", () => {
-              state.checked[id] = cb.checked;
-              renderStatsAndPayload();
-              updatePillarBadge(pi);
-            });
-
-            const txt = document.createElement("div");
-            txt.className = "indikator-copy";
-
-            const label = document.createElement("label");
-            label.className = "indikator-title";
-            label.htmlFor = id;
-            label.textContent = f.label;
-
-            const desc = document.createElement("div");
-            desc.className = "indikator-desc";
-            desc.textContent = detail.desc;
-
-            const note = document.createElement("div");
-            note.className = "indikator-note";
-            note.textContent = detail.note;
-
-            const details = document.createElement("details");
-            details.className = "bukti-details";
-            if (state.evidence[id]) details.open = true;
-
-            const summary = document.createElement("summary");
-            summary.textContent = state.evidence[id]
-              ? "Lihat / ubah bukti atau catatan"
-              : "Tambahkan bukti atau catatan";
-
-            const evidence = document.createElement("textarea");
-            evidence.className = "inp bukti-input";
-            evidence.rows = 2;
-            evidence.placeholder =
-              "Contoh nyata, data, pengalaman lapangan, atau hal yang masih perlu diverifikasi…";
-            evidence.value = state.evidence[id] || "";
-            evidence.setAttribute("data-evidence-id", id);
-
-            evidence.addEventListener("input", () => {
-              state.evidence[id] = evidence.value;
-              summary.textContent = evidence.value.trim()
-                ? "Lihat / ubah bukti atau catatan"
-                : "Tambahkan bukti atau catatan";
-              renderStatsAndPayload();
-            });
-
-            details.append(summary, evidence);
-            txt.append(label, desc, note, details);
-            row.append(cb, txt);
-            box.appendChild(row);
-          });
-
-          host.appendChild(box);
+          const details = document.createElement("details");
+          details.className = "bukti-details";
+          const summary = document.createElement("summary");
+          summary.textContent = "Penjelasan & bukti";
+          const desc = document.createElement("div");
+          desc.className = "indikator-desc";
+          desc.textContent = INDIKATOR_PILAR[pi][fi].desc;
+          const bukti = document.createElement("textarea");
+          bukti.className = "inp bukti-input";
+          bukti.rows = 2;
+          bukti.placeholder = "Contoh nyata, data, atau hal yang masih perlu diverifikasi…";
+          bukti.value = state.evidence[id] || "";
+          bukti.oninput = () => {
+            state.evidence[id] = bukti.value;
+          };
+          details.append(summary, desc, bukti);
+          row.firstChild.appendChild(details);
+          host.appendChild(row);
         });
 
         renderStatsAndPayload();
       }
 
-      function updatePillarBadge(pi) {
-        const skor = FILTER_KALIJAGA.reduce((sum, f) =>
-          sum + (state.checked[`p${pi + 1}-${f.key}`] ? 1 : 0), 0);
-
-        const badge = $(`badge-pilar-${pi + 1}`);
-        if (!badge) return;
-
-        badge.textContent = `${skor}/4`;
-        badge.className = "badge " +
-          (skor === 4 ? "b-hijau" : skor >= 2 ? "b-kuning" : "b-merah");
-        badge.title = skor === 4
-          ? "Hijau: 4 dari 4 indikator terpenuhi"
-          : skor >= 2
-            ? "Kuning: 2–3 dari 4 indikator terpenuhi"
-            : "Merah: 0–1 dari 4 indikator terpenuhi";
-      }
       function renderPerakitKata() {
         const bar = $("bankKata");
         bar.innerHTML = "";
@@ -1111,53 +1001,95 @@
         );
       }
 
+      function hariIni() {
+        return new Date().toLocaleDateString("en-CA");
+      }
+
+      function tersaring() {
+        const mode = $("saring").value;
+        return state.riwayat.filter((r) => {
+          const c = r.checklist_json || {};
+          if (mode === "selesai") return !!c.hasil;
+          if (mode === "tinjau") return !c.hasil && !!c.tindak?.tinjau && c.tindak.tinjau <= hariIni();
+          return true;
+        });
+      }
+
       function renderRiwayat() {
         const host = $("listRiwayat");
+        const daftar = tersaring();
 
-        if (!state.riwayat.length) {
-          host.textContent = "Belum ada evaluasi tersimpan.";
+        if (!daftar.length) {
+          host.textContent = "Belum ada catatan.";
           return;
         }
 
         host.innerHTML = "";
 
-        state.riwayat.forEach((r) => {
+        daftar.forEach((r) => {
+          const c = r.checklist_json || {};
+          const t = c.tindak || {};
+          const rek = String(r.rekomendasi || "");
+          const warna = rek.startsWith("HIJAU") ? "b-hijau" : rek.startsWith("MERAH") ? "b-merah" : "b-kuning";
           const div = document.createElement("div");
           div.className = "riwayat-item";
-
-          const tgl = r.dibuat
-            ? new Date(r.dibuat).toLocaleString("id-ID", {
-                dateStyle: "medium",
-                timeStyle: "short"
-              })
-            : "-";
 
           div.innerHTML = `
             <div class="pilar-head">
               <strong>${esc(r.judul || "(Tanpa judul)")}</strong>
-              <span class="badge b-hijau">
-                ${Number(r.skor_total || 0)}/20
-              </span>
+              <span class="badge ${warna}">${esc(rek.split(" (")[0] || "-")}</span>
             </div>
-
-            <div class="kecil">
-              ${esc(r.pilar_utama || "")}
-              · ${tgl}
-              ·
-              <span class="mono">
-                ${esc(r.pengurus_wallet || "")}
-              </span>
-            </div>
-
-            ${
-              r.catatan_evaluasi
-                ? `<div style="margin-top:6px;">${esc(r.catatan_evaluasi)}</div>`
-                : ""
-            }
+            <div class="kecil">${esc(r.pilar_utama || "")} · ${new Date(r.dibuat).toLocaleDateString("id-ID")}</div>
+            ${r.konteks ? `<div>${esc(r.konteks)}</div>` : ""}
+            ${c.perlu_dicek?.length ? `<div>Perlu dicek: ${esc(c.perlu_dicek.join(" · "))}</div>` : ""}
+            ${t.langkah ? `<div>Langkah: ${esc(t.langkah)} (${esc(t.pj || "-")}, tinjau ${esc(t.tinjau || "-")})</div>` : ""}
+            ${r.catatan_evaluasi ? `<div>${esc(r.catatan_evaluasi)}</div>` : ""}
+            <details>
+              <summary>${c.hasil ? "Hasil: " + esc(c.hasil.status) : "Isi hasil"}</summary>
+              <select class="inp">
+                <option>Berhasil</option><option>Sebagian</option><option>Gagal</option><option>Batal</option>
+              </select>
+              <textarea class="inp" rows="2" placeholder="Apa pelajarannya?"></textarea>
+              <button class="btn btn-hijau" type="button">Simpan hasil</button>
+            </details>
           `;
+
+          const pilih = div.querySelector("select");
+          const pelajaran = div.querySelector("textarea");
+          const tombol = div.querySelector("button");
+          if (c.hasil) {
+            pilih.value = c.hasil.status;
+            pelajaran.value = c.hasil.pelajaran || "";
+          }
+          tombol.onclick = async () => {
+            tombol.disabled = true;
+            const res = await adm("admin_kompas_hasil", { id: r.id, hasil: pilih.value, pelajaran: pelajaran.value });
+            tombol.disabled = false;
+            if (!res.ok) {
+              tombol.textContent = pesanError(res);
+              return;
+            }
+            await muatRiwayat();
+          };
 
           host.appendChild(div);
         });
+      }
+
+      function unduhCsv() {
+        // awalan ' mencegah teks dijalankan sebagai rumus di spreadsheet
+        const sel = (v) => `"${String(v ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+        const baris = [["tanggal", "judul", "pilar", "konteks", "rekomendasi", "ya", "relevan", "perlu_dicek", "langkah", "pj", "tinjau", "hasil", "pelajaran", "catatan"]];
+        tersaring().forEach((r) => {
+          const c = r.checklist_json || {};
+          baris.push([r.dibuat, r.judul, r.pilar_utama, r.konteks, r.rekomendasi, r.skor_total, r.skor_maks,
+            (c.perlu_dicek || []).join(" | "), c.tindak?.langkah, c.tindak?.pj, c.tindak?.tinjau, c.hasil?.status, c.hasil?.pelajaran, r.catatan_evaluasi]);
+        });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\ufeff" + baris.map((b) => b.map(sel).join(",")).join("\n")], { type: "text/csv" }));
+        a.download = "kompas-tofarmer.csv";
+        a.click();
+        URL.revokeObjectURL(a.href);
       }
 
       async function muatRiwayat() {
@@ -1180,6 +1112,13 @@
         if (!payload.judul) {
           msg.className = "galat";
           msg.textContent = "Isi judul keputusan dulu.";
+          return;
+        }
+
+        const h = hitungSkor();
+        if (!h.lengkap && !h.rekomendasi.startsWith("MERAH")) {
+          msg.className = "galat";
+          msg.textContent = "Jawab semua rambu dan pertanyaan dulu.";
           return;
         }
 
@@ -1334,6 +1273,10 @@
         $("btnMuatUlangRiwayat").onclick =
           muatRiwayat;
 
+        $("pilarUtama").addEventListener("change", renderChecklist);
+        $("saring").onchange = renderRiwayat;
+        $("btnCsv").onclick = unduhCsv;
+
         $("btnSalinRingkasan").onclick = async () => {
           const p = buildPayload();
 
@@ -1341,7 +1284,8 @@
             `🧭 *Kompas Keputusan ToFarmer*\n` +
             `• ${p.judul || "-"}\n` +
             `• ${p.pilar_utama}\n` +
-            `• Skor: ${p.skor_total}/20 (${p.rekomendasi})\n` +
+            `• ${p.rekomendasi}, Ya ${p.skor_total}/${p.skor_maks}\n` +
+            `• Langkah: ${p.checklist_json.tindak.langkah || "-"}\n` +
             `• ${p.catatan_evaluasi || "-"}`;
 
           try {
@@ -1363,10 +1307,9 @@
           $("konteksKeputusan").value = "";
           $("catatanEvaluasi").value = "";
 
-          Object.keys(state.checked).forEach((k) => {
-            state.checked[k] = false;
-            state.evidence[k] = "";
-          });
+          ["langkah", "pj", "tinjau"].forEach((id) => { $(id).value = ""; });
+          state.jawab = {};
+          state.evidence = {};
 
           renderChecklist();
           renderStatsAndPayload();
